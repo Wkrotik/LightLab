@@ -4496,7 +4496,7 @@ input[type='color'].swatch {
 }
 
 .canvas-tools {
-  width: 34px;
+  width: auto;
 }
 
 .canvas-tool {
