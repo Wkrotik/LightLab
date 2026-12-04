@@ -4144,6 +4144,7 @@ input[type='color'].swatch::-webkit-color-swatch {
 
 .rail-scroll {
   flex: 1 1 auto;
+  scrollbar-gutter: stable;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -4666,4 +4667,680 @@ input[type='color'].swatch {
 .canvas-status,
 .legend {
   font-size: 10.5px;
+}
+
+/* ================================================================ */
+/* Resizable workbench                                               */
+/* ================================================================ */
+
+.studio-grid {
+  grid-template-columns: var(--left-w, 260px) minmax(0, 1fr) var(--right-w, 312px);
+}
+
+.studio-grid.with-bottom {
+  grid-template-rows: minmax(0, 1fr) var(--bottom-h, 180px);
+}
+
+.studio-grid.left-closed {
+  grid-template-columns: minmax(0, 1fr) var(--right-w, 312px);
+}
+
+.studio-grid.right-closed {
+  grid-template-columns: var(--left-w, 260px) minmax(0, 1fr);
+}
+
+.studio-grid.left-closed.right-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.left-rail,
+.right-rail,
+.bottom-panel {
+  position: relative;
+}
+
+.bottom-panel {
+  overflow: hidden;
+}
+
+.panel-resizer {
+  position: absolute;
+  z-index: 60;
+  touch-action: none;
+  outline: none;
+}
+
+.panel-resizer.is-left,
+.panel-resizer.is-right {
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  cursor: col-resize;
+}
+
+.panel-resizer.is-left {
+  right: 0;
+}
+
+.panel-resizer.is-right {
+  left: 0;
+}
+
+.panel-resizer.is-bottom {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  cursor: row-resize;
+}
+
+.panel-resizer::after {
+  content: '';
+  position: absolute;
+  background: transparent;
+  transition: background 120ms ease;
+}
+
+.panel-resizer.is-left::after,
+.panel-resizer.is-right::after {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.panel-resizer.is-left::after {
+  right: 0;
+}
+
+.panel-resizer.is-right::after {
+  left: 0;
+}
+
+.panel-resizer.is-bottom::after {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.panel-resizer:hover::after,
+.panel-resizer:focus-visible::after {
+  background: var(--cyan);
+}
+
+body.panel-resizing-x,
+body.panel-resizing-x * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+body.panel-resizing-y,
+body.panel-resizing-y * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+@media (max-width: 1120px) {
+  .studio-grid,
+  .studio-grid.left-closed {
+    grid-template-columns: minmax(0, 1fr) var(--right-w, 312px);
+  }
+  .studio-grid.left-closed .left-rail {
+    width: min(var(--left-w, 260px), calc(100vw - 48px));
+  }
+  .studio-grid.right-closed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-grid.with-bottom {
+    grid-template-rows: minmax(0, 1fr) min(var(--bottom-h, 180px), 42vh);
+  }
+}
+
+@media (max-width: 860px) {
+  .studio-grid,
+  .studio-grid.left-closed,
+  .studio-grid.right-closed,
+  .studio-grid.left-closed.right-closed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .right-rail {
+    width: min(var(--right-w, 312px), 92vw);
+  }
+}
+
+/* ================================================================ */
+/* Resizable instrument panels                                       */
+/* ================================================================ */
+
+.studio-grid {
+  grid-template-columns: var(--left-w, 260px) minmax(0, 1fr) var(--right-w, 312px);
+}
+
+.studio-grid.with-bottom {
+  grid-template-rows: minmax(0, 1fr) var(--bottom-h, 180px);
+}
+
+.studio-grid.left-closed {
+  grid-template-columns: minmax(0, 1fr) var(--right-w, 312px);
+}
+
+.studio-grid.right-closed {
+  grid-template-columns: var(--left-w, 260px) minmax(0, 1fr);
+}
+
+.studio-grid.left-closed.right-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.left-rail,
+.right-rail,
+.bottom-panel {
+  position: relative;
+}
+
+.left-rail {
+  width: var(--left-w, 260px);
+}
+
+.right-rail {
+  width: var(--right-w, 312px);
+}
+
+.bottom-panel {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bottom-grid {
+  min-height: 0;
+}
+
+.panel-resizer {
+  position: absolute;
+  z-index: 12;
+  touch-action: none;
+  outline: none;
+}
+
+.panel-resizer.is-left {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 5px;
+  cursor: col-resize;
+}
+
+.panel-resizer.is-right {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  cursor: col-resize;
+}
+
+.panel-resizer.is-bottom {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 5px;
+  cursor: row-resize;
+}
+
+.panel-resizer::after {
+  content: '';
+  position: absolute;
+  background: transparent;
+  transition: background 120ms ease;
+}
+
+.panel-resizer.is-left::after,
+.panel-resizer.is-right::after {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.panel-resizer.is-left::after {
+  right: 0;
+}
+
+.panel-resizer.is-right::after {
+  left: 0;
+}
+
+.panel-resizer.is-bottom::after {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+
+.panel-resizer:hover::after,
+.panel-resizer:focus-visible::after {
+  background: var(--cyan);
+}
+
+body.panel-resizing-x,
+body.panel-resizing-x * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+body.panel-resizing-y,
+body.panel-resizing-y * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+body.panel-resizing-x .canvas-host,
+body.panel-resizing-y .canvas-host {
+  pointer-events: none;
+}
+
+.mini-event-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 1120px) {
+  .studio-grid,
+  .studio-grid.left-closed {
+    grid-template-columns: minmax(0, 1fr) var(--right-w, 304px);
+  }
+
+  .studio-grid.right-closed,
+  .studio-grid.left-closed.right-closed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .left-rail {
+    width: min(var(--left-w, 260px), calc(100vw - 56px));
+  }
+}
+
+@media (max-width: 860px) {
+  .studio-grid,
+  .studio-grid.left-closed,
+  .studio-grid.right-closed,
+  .studio-grid.left-closed.right-closed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-grid.with-bottom {
+    grid-template-rows: minmax(0, 1fr) min(var(--bottom-h, 180px), 42vh);
+  }
+
+  .right-rail {
+    width: min(var(--right-w, 312px), 92vw);
+  }
+}
+
+@media (max-width: 680px) {
+  .studio-grid.with-bottom {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+/* ================================================================ */
+/* Resizable instrument panels                                       */
+/* ================================================================ */
+
+.studio-grid {
+  grid-template-columns: var(--left-w, 260px) minmax(0, 1fr) var(--right-w, 312px);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.studio-grid.with-bottom {
+  grid-template-rows: minmax(0, 1fr) var(--bottom-h, 180px);
+}
+
+.studio-grid.left-closed {
+  grid-template-columns: minmax(0, 1fr) var(--right-w, 312px);
+}
+
+.studio-grid.right-closed {
+  grid-template-columns: var(--left-w, 260px) minmax(0, 1fr);
+}
+
+.studio-grid.left-closed.right-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.left-rail,
+.right-rail {
+  position: relative;
+  overflow: visible;
+}
+
+.bottom-panel {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bottom-grid {
+  min-height: 0;
+}
+
+.panel-resizer {
+  position: absolute;
+  z-index: 12;
+  touch-action: none;
+  background: transparent;
+  outline: none;
+}
+
+.panel-resizer::after {
+  content: '';
+  position: absolute;
+  background: transparent;
+  transition: background 100ms ease;
+}
+
+.panel-resizer.is-left {
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+}
+
+.panel-resizer.is-left::after {
+  top: 0;
+  right: 2px;
+  bottom: 0;
+  width: 1px;
+}
+
+.panel-resizer.is-right {
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: col-resize;
+}
+
+.panel-resizer.is-right::after {
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 1px;
+}
+
+.panel-resizer.is-bottom {
+  top: -3px;
+  right: 0;
+  left: 0;
+  height: 6px;
+  cursor: row-resize;
+}
+
+.panel-resizer.is-bottom::after {
+  top: 2px;
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+
+.panel-resizer:hover::after,
+.panel-resizer:focus-visible::after {
+  background: var(--cyan);
+}
+
+.panel-resizer:focus-visible {
+  box-shadow: inset 0 0 0 1px rgba(211, 160, 84, 0.55);
+}
+
+body.panel-resizing-x,
+body.panel-resizing-x * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+body.panel-resizing-y,
+body.panel-resizing-y * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+@media (max-width: 1120px) {
+  .studio-grid,
+  .studio-grid.left-closed {
+    grid-template-columns: minmax(0, 1fr) var(--right-w, 312px);
+  }
+  .studio-grid.right-closed,
+  .studio-grid.left-closed.right-closed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .left-rail {
+    width: min(var(--left-w, 260px), calc(100vw - 56px));
+  }
+  .bottom-panel {
+    grid-column: 1 / span 2;
+  }
+  .studio-grid.right-closed .bottom-panel,
+  .studio-grid.left-closed.right-closed .bottom-panel {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 860px) {
+  .studio-grid,
+  .studio-grid.left-closed,
+  .studio-grid.right-closed,
+  .studio-grid.left-closed.right-closed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .right-rail {
+    width: min(var(--right-w, 312px), 92vw);
+  }
+  .studio-grid.with-bottom {
+    grid-template-rows: minmax(0, 1fr) min(var(--bottom-h, 180px), 42vh);
+  }
+  .bottom-panel {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 680px) {
+  .studio-grid.with-bottom {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* Resizable studio panels                                           */
+/* ---------------------------------------------------------------- */
+
+.studio-grid {
+  grid-template-columns: var(--left-w, 260px) minmax(0, 1fr) var(--right-w, 312px);
+}
+
+.studio-grid.left-closed {
+  grid-template-columns: minmax(0, 1fr) var(--right-w, 312px);
+}
+
+.studio-grid.right-closed {
+  grid-template-columns: var(--left-w, 260px) minmax(0, 1fr);
+}
+
+.studio-grid.left-closed.right-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.studio-grid.with-bottom {
+  grid-template-rows: minmax(0, 1fr) var(--bottom-h, 180px);
+}
+
+.bottom-panel {
+  position: relative;
+  overflow: visible;
+}
+
+@media (min-width: 1121px) {
+  .left-rail,
+  .right-rail {
+    position: relative;
+    overflow: visible;
+  }
+}
+
+.panel-resizer {
+  position: absolute;
+  z-index: 12;
+  outline: none;
+  touch-action: none;
+  transition: background-color 120ms ease;
+}
+
+.panel-resizer.is-left {
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  width: 5px;
+  cursor: col-resize;
+}
+
+.panel-resizer.is-right {
+  top: 0;
+  left: -2px;
+  bottom: 0;
+  width: 5px;
+  cursor: col-resize;
+}
+
+.panel-resizer.is-bottom {
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: row-resize;
+}
+
+.panel-resizer::after {
+  content: '';
+  position: absolute;
+  background: var(--line);
+  transition: background-color 120ms ease;
+}
+
+.panel-resizer.is-left::after,
+.panel-resizer.is-right::after {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.panel-resizer.is-left::after {
+  right: 0;
+}
+
+.panel-resizer.is-right::after {
+  left: 0;
+}
+
+.panel-resizer.is-bottom::after {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.panel-resizer:hover::after,
+.panel-resizer:focus-visible::after {
+  background: var(--cyan);
+}
+
+.panel-resizer:hover,
+.panel-resizer:focus-visible {
+  background: rgba(211, 160, 84, 0.38);
+}
+
+body.panel-resizing-x,
+body.panel-resizing-x * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+body.panel-resizing-y,
+body.panel-resizing-y * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+.bottom-grid {
+  min-height: 0;
+}
+
+.bottom-cell {
+  min-height: 0;
+}
+
+.mini-event-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 1120px) {
+  .studio-grid {
+    grid-template-columns: minmax(0, 1fr) var(--right-w, 312px);
+  }
+  .studio-grid.left-closed {
+    grid-template-columns: minmax(0, 1fr) var(--right-w, 312px);
+  }
+  .studio-grid.right-closed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .left-rail {
+    width: min(var(--left-w, 260px), calc(100vw - 56px));
+  }
+}
+
+@media (max-width: 860px) {
+  .studio-grid,
+  .studio-grid.left-closed,
+  .studio-grid.right-closed,
+  .studio-grid.left-closed.right-closed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .right-rail {
+    width: min(var(--right-w, 312px), 92vw);
+  }
+  .studio-grid.with-bottom {
+    grid-template-rows: minmax(0, 1fr) min(var(--bottom-h, 180px), 42vh);
+  }
+}
+
+@media (max-width: 680px) {
+  .studio-grid.with-bottom {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+.bottom-title {
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bottom-context {
+  margin-left: 8px;
+  color: var(--text-4);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+/* Compact rails are overlays; earlier resizable-panel defaults must not
+   pull them back into the grid flow. */
+@media (max-width: 1120px) {
+  .left-rail {
+    position: absolute;
+  }
+}
+
+@media (max-width: 860px) {
+  .right-rail {
+    position: absolute;
+  }
 }

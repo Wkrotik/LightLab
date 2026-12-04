@@ -162,11 +162,12 @@ export interface RenderSettings {
   showHeatmap: boolean
   showWaveOptics: boolean
   showAngles: boolean
-  showNormals: boolean
   showLabels: boolean
   showPulses: boolean
   snapToGrid: boolean
   gridStep: number
+  /** Recompute the optical trace continuously while dragging. */
+  liveDrag: boolean
 }
 
 export interface Camera2D {

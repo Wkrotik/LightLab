@@ -1,16 +1,9 @@
-import { useMemo } from 'react'
 import {
   Activity,
   Copy,
-  Eye,
-  EyeOff,
-  FlaskConical,
-  Gauge,
-  Layers,
   Lightbulb,
   Lock,
   Trash2,
-  Unlock,
   X,
 } from 'lucide-react'
 import type { Light, MaterialClass, SceneObject } from '../engine/types'
@@ -22,6 +15,7 @@ import {
 } from '../engine/optics'
 import { useStore } from '../store/useStore'
 import { MiniIcon } from './MiniIcon'
+import { PanelResizer } from './PanelResizer'
 import {
   ColorField,
   IconAction,
@@ -30,11 +24,9 @@ import {
   Section,
   Segmented,
   SelectField,
-  Tabs,
   TextField,
   Toggle,
 } from './ui'
-import { fmt } from '../lib/format'
 
 const lightKindName: Record<Light['kind'], string> = {
   point: 'Point source',
@@ -248,7 +240,6 @@ function ObjectInspector({ object }: { object: SceneObject }) {
   const duplicateSelected = useStore((s) => s.duplicateSelected)
   const removeSelected = useStore((s) => s.removeSelected)
   const toggleSelectedLock = useStore((s) => s.toggleSelectedLock)
-  const toggleSelectedVisible = useStore((s) => s.toggleSelectedVisible)
   const summary = useStore((s) => s.summary)
 
   const lensInfo = summary?.lensInfo[object.id]
@@ -293,15 +284,6 @@ function ObjectInspector({ object }: { object: SceneObject }) {
         <div className="field-grid">
           <Toggle label="Visible" checked={object.visible} onChange={(v) => updateObject(object.id, { visible: v })} />
           <Toggle label="Locked" checked={object.locked} onChange={() => toggleSelectedLock()} />
-        </div>
-        <div className="btn-row">
-          <button type="button" className="btn wide" onClick={toggleSelectedVisible}>
-            {object.visible ? <EyeOff size={12} /> : <Eye size={12} />}
-            {object.visible ? 'Hide from trace' : 'Show in trace'}
-          </button>
-          <button type="button" className="btn" onClick={toggleSelectedLock}>
-            {object.locked ? <Unlock size={12} /> : <Lock size={12} />}
-          </button>
         </div>
       </Section>
 
@@ -457,65 +439,29 @@ function ProbeInspector({ id }: { id: string }) {
 
 function SceneOverview() {
   const scene = useStore((s) => s.scene)
-  const summary = useStore((s) => s.summary)
-  const experimentId = useStore((s) => s.experimentId)
-  const loadExperiment = useStore((s) => s.loadExperiment)
-  const setGuideOpen = useStore((s) => s.setGuideOpen)
+  const setProjectName = useStore((s) => s.setProjectName)
   const leftOpen = useStore((s) => s.leftOpen)
   const toggleLeft = useStore((s) => s.toggleLeft)
   return (
     <>
       <div className="empty-selection" style={{ paddingTop: 8 }}>
-        <div className="empty-orbit">
-          <Layers size={20} />
-        </div>
-        <h3>Nothing selected</h3>
-        <p>Select a light, component or probe to edit its physical parameters. Everything updates the trace immediately.</p>
-        <div className="btn-row" style={{ justifyContent: 'center', marginTop: 12 }}>
-          <button type="button" className="btn primary" onClick={() => { if (!leftOpen) toggleLeft() }}>
-            <FlaskConical size={12} /> Open library
+        <h3>No selection</h3>
+        <p>Select an element on the bench to edit it.</p>
+        <div className="btn-row" style={{ marginTop: 9 }}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              if (!leftOpen) toggleLeft()
+              requestAnimationFrame(() => document.getElementById('library-search')?.focus())
+            }}
+          >
+            Browse library
           </button>
         </div>
       </div>
-      <Section title="Scene summary">
-        <Readout label="Light sources" value={scene.lights.length} />
-        <Readout label="Optical components" value={scene.objects.length} />
-        <Readout label="Measurement probes" value={scene.probes.length} />
-        <Readout label="Active power" value={fmt(summary?.activePower ?? 0, 2)} accent="var(--amber)" />
-        <Readout label="Detected screen power" value={fmt(summary?.screenPower ?? 0, 3)} />
-        <Readout label="Optical path length" value={`${fmt(summary?.opticalPathLength ?? 0, 0)} mm`} />
-      </Section>
-      {experimentId ? (
-        <Section
-          title="Active experiment"
-          action={
-            <button type="button" className="link-btn" onClick={() => setGuideOpen(true)}>
-              guide
-            </button>
-          }
-        >
-          <Readout label="Preset" value={experimentId.replace(/-/g, ' ')} />
-          <button
-            type="button"
-            className="btn wide"
-            onClick={() => {
-              const next = experimentId === 'reflection' ? 'refraction' : 'reflection'
-              loadExperiment(next)
-            }}
-          >
-            <FlaskConical size={12} /> Switch experiment
-          </button>
-        </Section>
-      ) : null}
-      <Section title="Editing">
-        <div className="hint-list" style={{ marginTop: 0 }}>
-          <div className="hint-row"><kbd>V</kbd> Select and transform</div>
-          <div className="hint-row"><kbd>M</kbd> Distance measurement</div>
-          <div className="hint-row"><kbd>P</kbd> Place irradiance probe</div>
-          <div className="hint-row"><kbd>A</kbd> Angle measurement</div>
-          <div className="hint-row"><kbd>⌘D</kbd> Duplicate selection</div>
-          <div className="hint-row"><kbd>F</kbd> Fit the optical bench</div>
-        </div>
+      <Section title="Project">
+        <TextField label="Project name" value={scene.name} onChange={setProjectName} />
       </Section>
     </>
   )
@@ -525,18 +471,8 @@ function SimulationControls() {
   const settings = useStore((s) => s.settings)
   const setSettings = useStore((s) => s.setSettings)
   const resetSettings = useStore((s) => s.resetSettings)
-  const runSimulation = useStore((s) => s.runSimulation)
-  const summary = useStore((s) => s.summary)
-  const trace = useStore((s) => s.trace)
   return (
-    <Section
-      title="Simulation"
-      action={
-        <button type="button" className="link-btn" onClick={runSimulation} title="Recompute the ray trace now">
-          recompute
-        </button>
-      }
-    >
+    <Section title="Simulation">
       <Segmented
         label="Quality"
         value={settings.quality}
@@ -552,20 +488,12 @@ function SimulationControls() {
         <Param label="Spectral samples" value={settings.spectralSamples} min={1} max={16} step={1} digits={0} onChange={(spectralSamples) => setSettings({ spectralSamples: Math.round(spectralSamples) })} />
         <Param label="Max bounces" value={settings.maxBounces} min={1} max={24} step={1} digits={0} onChange={(maxBounces) => setSettings({ maxBounces: Math.round(maxBounces) })} />
       </div>
-      <div className="material-readout">
-        <span>Trace time</span>
-        <strong style={{ color: 'var(--cyan)' }}>{fmt(trace?.durationMs ?? summary?.traceMs ?? 0, 1)} ms</strong>
-      </div>
-      <div className="material-readout">
-        <span>Paths / budget</span>
-        <strong>{trace?.rayCount ?? 0}{trace?.truncated ? ' · clipped' : ''}</strong>
+      <div className="switch-grid">
+        <Toggle label="Live trace while dragging" checked={settings.liveDrag} onChange={(liveDrag) => setSettings({ liveDrag })} />
       </div>
       <div className="btn-row">
-        <button type="button" className="btn wide" onClick={runSimulation}>
-          <Gauge size={12} /> Run trace
-        </button>
         <button type="button" className="btn" onClick={resetSettings} title="Restore default simulation settings">
-          Reset
+          Reset defaults
         </button>
       </div>
     </Section>
@@ -588,7 +516,6 @@ function RenderControls() {
         <Toggle label="Irradiance heatmap" checked={settings.showHeatmap} onChange={(showHeatmap) => setSettings({ showHeatmap })} />
         <Toggle label="Wave-optics inset" checked={settings.showWaveOptics} onChange={(showWaveOptics) => setSettings({ showWaveOptics })} />
         <Toggle label="Angle annotations" checked={settings.showAngles} onChange={(showAngles) => setSettings({ showAngles })} />
-        <Toggle label="Surface normals" checked={settings.showNormals} onChange={(showNormals) => setSettings({ showNormals })} />
         <Toggle label="Labels" checked={settings.showLabels} onChange={(showLabels) => setSettings({ showLabels })} />
         <Toggle label="Photon pulses" checked={settings.showPulses} onChange={(showPulses) => setSettings({ showPulses })} />
         <Toggle label="Snap to grid" checked={settings.snapToGrid} onChange={(snapToGrid) => setSettings({ snapToGrid })} />
@@ -607,168 +534,14 @@ function RenderControls() {
   )
 }
 
-function AnalysisPanel() {
-  const scene = useStore((s) => s.scene)
-  const summary = useStore((s) => s.summary)
-  const experimentId = useStore((s) => s.experimentId)
-  const setGuideOpen = useStore((s) => s.setGuideOpen)
-  const toast = useStore((s) => s.toast)
-
-  const events = useMemo(() => {
-    if (!summary) return []
-    return Object.values(summary.eventsByObject)
-      .flat()
-      .sort((a, b) => b.depth - a.depth)
-      .slice(0, 10)
-  }, [summary])
-
-  const objectName = (id: string) => scene.objects.find((o) => o.id === id)?.name ?? 'component'
-  const screenName = (id: string) => scene.objects.find((o) => o.id === id)?.name ?? 'screen'
-
-  const copyReport = async () => {
-    if (!summary) return
-    const lines = [
-      `LightLab report — ${scene.name}`,
-      `trace ${summary.traceMs.toFixed(1)} ms · ${summary.rayCount} rays · ${summary.segmentCount} segments`,
-      `active power ${summary.activePower.toFixed(2)} · screen power ${summary.screenPower.toFixed(3)}`,
-      ...summary.probes.map((p) => `${p.id}: E=${p.intensity.toFixed(3)} at ${p.point.x.toFixed(1)},${p.point.y.toFixed(1)} mm`),
-      ...Object.values(summary.screenProfiles).map((p) => `${screenName(p.screenId)}: peak ${p.peak.toFixed(3)}, FWHM ${p.fwhm?.toFixed(3) ?? 'n/a'}`),
-    ]
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'))
-      toast('Measurement report copied', 'success')
-    } catch {
-      toast('Clipboard unavailable', 'warn')
-    }
-  }
-
-  return (
-    <>
-      <Section
-        title="Live measurements"
-        action={
-          <button type="button" className="link-btn" onClick={() => { void copyReport() }}>
-            copy
-          </button>
-        }
-      >
-        {summary?.probes.length ? (
-          summary.probes.map((p) => (
-            <div key={p.id} className="material-readout">
-              <span>{p.id}</span>
-              <strong style={{ color: 'var(--mint)' }}>E {p.intensity.toFixed(3)}</strong>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-4)' }}>
-                {p.point.x.toFixed(0)},{p.point.y.toFixed(0)}
-              </span>
-            </div>
-          ))
-        ) : (
-          <p className="panel-note">Place irradiance probes on the optical plane to sample the illumination field.</p>
-        )}
-      </Section>
-
-      <Section title="Detector profiles">
-        {summary && Object.keys(summary.screenProfiles).length ? (
-          Object.values(summary.screenProfiles).map((profile) => (
-            <div key={profile.screenId} style={{ marginBottom: 9 }}>
-              <div className="field-label" style={{ marginBottom: 4 }}>
-                <span>{screenName(profile.screenId)}</span>
-                <span className="unit">{profile.samples.length} bins</span>
-              </div>
-              <Readout label="Peak irradiance" value={profile.peak.toFixed(3)} accent="var(--amber)" />
-              <Readout label="FWHM" value={profile.fwhm ? `${profile.fwhm.toFixed(2)} mm` : 'not resolved'} />
-              <Readout label="Centroid" value={`${profile.centroid.toFixed(1)} mm`} />
-            </div>
-          ))
-        ) : (
-          <p className="panel-note">Aim a beam at a detector screen to resolve its irradiance cross-section.</p>
-        )}
-      </Section>
-
-      <Section title="Lens focal length">
-        {summary && Object.keys(summary.lensInfo).length ? (
-          Object.values(summary.lensInfo).map((lens) => (
-            <div key={lens.objectId} style={{ marginBottom: 7 }}>
-              <Readout label={objectName(lens.objectId)} value={lens.measuredFocal ? `${lens.measuredFocal.toFixed(1)} mm` : 'no focus'} accent="var(--cyan)" />
-              <Readout label="Theory" value={`${lens.theoreticalFocal.toFixed(1)} mm`} />
-              <Readout label="Centre thickness" value={`${lens.centerThickness.toFixed(1)} mm`} />
-            </div>
-          ))
-        ) : (
-          <p className="panel-note">Lens focal lengths are measured from ray intersections and compared with the thick-lens formula.</p>
-        )}
-      </Section>
-
-      <Section title="Wave optics">
-        {summary && Object.keys(summary.wavePatterns).length ? (
-          Object.values(summary.wavePatterns).map((wave) => (
-            <div key={wave.slitId} style={{ marginBottom: 7 }}>
-              <Readout label={objectName(wave.slitId)} value={`${wave.wavelength.toFixed(0)} nm`} />
-              <Readout label="Fringe spacing" value={`${(wave.fringeSpacing * 1000).toFixed(2)} µm`} accent="var(--violet-soft)" />
-              <Readout label="Slits / pitch" value={`${wave.slitCount} · ${wave.slitSpacing.toFixed(0)} mm`} />
-              <Readout label="Screen distance" value={`${wave.distance.toFixed(0)} mm`} />
-            </div>
-          ))
-        ) : (
-          <p className="panel-note">Add a multi-slit and aim coherent light at a screen; the far-field pattern appears as an inset on the canvas.</p>
-        )}
-      </Section>
-
-      <Section title="Recent interactions">
-        {events.length ? (
-          <div className="event-list">
-            {events.map((event, i) => (
-              <div key={`${event.objectId}-${i}`} className="event-row">
-                <span className={`event-tag${event.tir ? ' is-tir' : ''}`}>
-                  {event.tir ? 'TIR' : event.refracted ? 'REFR' : 'REFL'}
-                </span>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div className="event-name">{event.objectName}</div>
-                  <div className="event-meta">
-                    θᵢ {event.angleIncident.toFixed(1)}°
-                    {event.angleRefracted ? ` · θₜ ${event.angleRefracted.toFixed(1)}°` : ''}
-                    {event.angleReflected ? ` · θᵣ ${event.angleReflected.toFixed(1)}°` : ''}
-                    {` · n₁ ${event.n1.toFixed(3)} → n₂ ${event.n2.toFixed(3)}`}
-                  </div>
-                </div>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-4)' }}>
-                  {event.wavelength.toFixed(0)}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="panel-note">Interactions appear here as rays meet optical surfaces.</p>
-        )}
-      </Section>
-
-      {experimentId ? (
-        <Section
-          title="Experiment theory"
-          action={
-            <button type="button" className="link-btn" onClick={() => setGuideOpen(true)}>
-              full guide
-            </button>
-          }
-        >
-          <Readout label="Preset" value={experimentId.replace(/-/g, ' ')} />
-          <button type="button" className="btn wide" onClick={() => setGuideOpen(true)}>
-            <FlaskConical size={12} /> Open physics explanation
-          </button>
-        </Section>
-      ) : null}
-    </>
-  )
-}
-
 export function RightSidebar() {
   const selectedType = useStore((s) => s.selectedType)
   const selectedId = useStore((s) => s.selectedId)
   const scene = useStore((s) => s.scene)
-  const rightTab = useStore((s) => s.rightTab)
-  const setRightTab = useStore((s) => s.setRightTab)
   const toggleRight = useStore((s) => s.toggleRight)
   const rightOpen = useStore((s) => s.rightOpen)
+  const rightWidth = useStore((s) => s.rightWidth)
+  const setRightWidth = useStore((s) => s.setRightWidth)
 
   const light = selectedType === 'light' ? scene.lights.find((l) => l.id === selectedId) : undefined
   const object = selectedType === 'object' ? scene.objects.find((o) => o.id === selectedId) : undefined
@@ -776,6 +549,7 @@ export function RightSidebar() {
 
   return (
     <aside className={`right-rail${rightOpen ? ' is-open' : ''}`} aria-label="Inspector">
+      <PanelResizer side="right" value={rightWidth} min={260} max={460} onChange={setRightWidth} label="Resize inspector" />
       <div className="rail-top">
         <div className="rail-title">Inspector</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -785,24 +559,10 @@ export function RightSidebar() {
           </button>
         </div>
       </div>
-      <Tabs
-        value={rightTab}
-        options={[
-          { value: 'inspect', label: 'Inspect' },
-          { value: 'physics', label: 'Analysis' },
-        ]}
-        onChange={setRightTab}
-      />
       <div className="inspector-scroll">
-        {rightTab === 'physics' ? (
-          <AnalysisPanel />
-        ) : (
-          <>
-            {light ? <LightInspector light={light} /> : object ? <ObjectInspector object={object} /> : probe ? <ProbeInspector id={probe.id} /> : <SceneOverview />}
-            <SimulationControls />
-            <RenderControls />
-          </>
-        )}
+        {light ? <LightInspector light={light} /> : object ? <ObjectInspector object={object} /> : probe ? <ProbeInspector id={probe.id} /> : <SceneOverview />}
+        <SimulationControls />
+        <RenderControls />
       </div>
     </aside>
   )

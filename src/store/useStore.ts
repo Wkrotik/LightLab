@@ -32,11 +32,11 @@ export const DEFAULT_SETTINGS: RenderSettings = {
   showHeatmap: false,
   showWaveOptics: true,
   showAngles: false,
-  showNormals: false,
   showLabels: true,
   showPulses: true,
   snapToGrid: false,
   gridStep: 20,
+  liveDrag: true,
 }
 
 const STORAGE_KEY = 'lightsim.project.v2'
@@ -139,10 +139,14 @@ type SavedView = {
   leftOpen: boolean
   rightOpen: boolean
   bottomOpen: boolean
-  rightTab: 'inspect' | 'physics'
+  leftWidth: number
+  rightWidth: number
+  bottomHeight: number
 }
 
 const VIEW_STORAGE_KEY = 'lightsim.view.v1'
+const clampPanel = (value: unknown, fallback: number, min: number, max: number) =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback
 
 const readSavedView = (): SavedView | null => {
   if (typeof localStorage === 'undefined') return null
@@ -151,10 +155,12 @@ const readSavedView = (): SavedView | null => {
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<SavedView>
     return {
-      leftOpen: typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : initialWidth > 1120,
-      rightOpen: typeof parsed.rightOpen === 'boolean' ? parsed.rightOpen : initialWidth > 860,
+      leftOpen: initialWidth > 1120 && (typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : true),
+      rightOpen: initialWidth > 860 && (typeof parsed.rightOpen === 'boolean' ? parsed.rightOpen : true),
       bottomOpen: typeof parsed.bottomOpen === 'boolean' ? parsed.bottomOpen : true,
-      rightTab: parsed.rightTab === 'physics' ? 'physics' : 'inspect',
+      leftWidth: clampPanel(parsed.leftWidth, 260, 200, 380),
+      rightWidth: clampPanel(parsed.rightWidth, 312, 260, 460),
+      bottomHeight: clampPanel(parsed.bottomHeight, 180, 160, 360),
     }
   } catch {
     return null
@@ -192,10 +198,13 @@ export interface StoreState {
   toasts: ToastMessage[]
   guideOpen: boolean
   shortcutsOpen: boolean
-  rightTab: 'inspect' | 'physics'
   leftOpen: boolean
   rightOpen: boolean
   bottomOpen: boolean
+  leftWidth: number
+  rightWidth: number
+  bottomHeight: number
+  dragging: boolean
   historyKey?: string
 
   select: (type: SelectionType, id: string) => void
@@ -239,10 +248,13 @@ export interface StoreState {
   dismissToast: (id: string) => void
   setGuideOpen: (open: boolean) => void
   setShortcutsOpen: (open: boolean) => void
-  setRightTab: (tab: 'inspect' | 'physics') => void
   toggleLeft: () => void
   toggleRight: () => void
   toggleBottom: () => void
+  setLeftWidth: (width: number) => void
+  setRightWidth: (width: number) => void
+  setBottomHeight: (height: number) => void
+  setDragging: (dragging: boolean) => void
 }
 
 export const useStore = create<StoreState>((set, get) => ({
@@ -254,7 +266,7 @@ export const useStore = create<StoreState>((set, get) => ({
   selectedType: null,
   selectedId: null,
   experimentId: initialProject.experimentId,
-  playing: true,
+  playing: false,
   time: 0,
   trace: null,
   summary: null,
@@ -267,17 +279,20 @@ export const useStore = create<StoreState>((set, get) => ({
   toasts: [],
   guideOpen: false,
   shortcutsOpen: false,
-  rightTab: savedView?.rightTab ?? 'inspect',
   leftOpen: savedView?.leftOpen ?? initialWidth > 1120,
   rightOpen: savedView?.rightOpen ?? initialWidth > 860,
   bottomOpen: savedView?.bottomOpen ?? true,
+  leftWidth: savedView?.leftWidth ?? 260,
+  rightWidth: savedView?.rightWidth ?? 312,
+  bottomHeight: savedView?.bottomHeight ?? 180,
+  dragging: false,
 
-  select: (type, id) => set({ selectedType: type, selectedId: id, rightTab: 'inspect' }),
+  select: (type, id) => set({ selectedType: type, selectedId: id }),
   clearSelection: () => set({ selectedType: null, selectedId: null }),
 
   addLight: (kind, position) => {
     const state = get()
-    const history = record(state, `add:light:${kind}`)
+    const history = record(state, `add:light:${kind}:${uid('h')}`)
     const index = state.scene.lights.length + state.scene.objects.length
     const angle = index * 2.399963
     const radius = 36 + Math.min(160, 24 * Math.sqrt(index))
@@ -291,7 +306,6 @@ export const useStore = create<StoreState>((set, get) => ({
       scene: { ...state.scene, lights: [...state.scene.lights, light] },
       selectedType: 'light',
       selectedId: light.id,
-      rightTab: 'inspect',
       experimentId: state.experimentId,
     })
     get().toast(`${light.name} added`, 'success')
@@ -299,7 +313,7 @@ export const useStore = create<StoreState>((set, get) => ({
 
   addObject: (kind, position) => {
     const state = get()
-    const history = record(state, `add:object:${kind}`)
+    const history = record(state, `add:object:${kind}:${uid('h')}`)
     const index = state.scene.lights.length + state.scene.objects.length
     const angle = index * 2.399963
     const radius = 36 + Math.min(160, 24 * Math.sqrt(index))
@@ -313,14 +327,13 @@ export const useStore = create<StoreState>((set, get) => ({
       scene: { ...state.scene, objects: [...state.scene.objects, object] },
       selectedType: 'object',
       selectedId: object.id,
-      rightTab: 'inspect',
     })
     get().toast(`${object.name} added`, 'success')
   },
 
   addProbe: (position) => {
     const state = get()
-    const history = record(state, 'add:probe')
+    const history = record(state, `add:probe:${uid('h')}`)
     const index = state.scene.probes.length + 1
     const probe: Probe = { id: uid('probe'), position, label: `P${index}` }
     set({
@@ -564,8 +577,7 @@ export const useStore = create<StoreState>((set, get) => ({
       selectedType: null,
       selectedId: null,
       time: 0,
-      playing: true,
-      rightTab: 'inspect',
+      playing: false,
       guideOpen: false,
     })
     get().toast(`Experiment loaded — ${definition.title}`, 'success')
@@ -583,7 +595,7 @@ export const useStore = create<StoreState>((set, get) => ({
       selectedType: null,
       selectedId: null,
       time: 0,
-      playing: true,
+      playing: false,
     })
     get().toast('New scene created')
   },
@@ -690,7 +702,7 @@ export const useStore = create<StoreState>((set, get) => ({
         selectedType: null,
         selectedId: null,
         time: 0,
-        playing: true,
+        playing: false,
       })
       lastHistoryKey = ''
       get().toast('Project opened')
@@ -710,10 +722,13 @@ export const useStore = create<StoreState>((set, get) => ({
   dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
   setGuideOpen: (guideOpen) => set({ guideOpen }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
-  setRightTab: (rightTab) => set({ rightTab }),
   toggleLeft: () => set({ leftOpen: !get().leftOpen }),
   toggleRight: () => set({ rightOpen: !get().rightOpen }),
   toggleBottom: () => set({ bottomOpen: !get().bottomOpen }),
+  setLeftWidth: (leftWidth) => set({ leftWidth: Math.max(200, Math.min(380, leftWidth)) }),
+  setRightWidth: (rightWidth) => set({ rightWidth: Math.max(260, Math.min(460, rightWidth)) }),
+  setBottomHeight: (bottomHeight) => set({ bottomHeight: Math.max(160, Math.min(360, bottomHeight)) }),
+  setDragging: (dragging) => set({ dragging }),
 }))
 
 /* Persist the working project locally, independent of explicit Save. */
@@ -747,7 +762,9 @@ if (typeof window !== 'undefined') {
       state.leftOpen === previous.leftOpen &&
       state.rightOpen === previous.rightOpen &&
       state.bottomOpen === previous.bottomOpen &&
-      state.rightTab === previous.rightTab
+      state.leftWidth === previous.leftWidth &&
+      state.rightWidth === previous.rightWidth &&
+      state.bottomHeight === previous.bottomHeight
     ) {
       return
     }
@@ -755,7 +772,9 @@ if (typeof window !== 'undefined') {
       leftOpen: state.leftOpen,
       rightOpen: state.rightOpen,
       bottomOpen: state.bottomOpen,
-      rightTab: state.rightTab,
+      leftWidth: state.leftWidth,
+      rightWidth: state.rightWidth,
+      bottomHeight: state.bottomHeight,
     }
     try {
       localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify(view))

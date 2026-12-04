@@ -1,12 +1,8 @@
 import {
-  Camera,
   CircleHelp,
   FilePlus2,
   FolderOpen,
-  Pause,
-  Play,
   Redo2,
-  RotateCcw,
   Save,
   Undo2,
   PanelBottom,
@@ -14,41 +10,23 @@ import {
   PanelRight,
 } from 'lucide-react'
 import { useStore } from '../store/useStore'
-import { EXPERIMENTS } from '../engine/experiments'
 
 export function TopBar() {
-  const scene = useStore((s) => s.scene)
-  const playing = useStore((s) => s.playing)
-  const experimentId = useStore((s) => s.experimentId)
   const past = useStore((s) => s.past.length)
   const future = useStore((s) => s.future.length)
   const leftOpen = useStore((s) => s.leftOpen)
   const rightOpen = useStore((s) => s.rightOpen)
   const bottomOpen = useStore((s) => s.bottomOpen)
-  const setProjectName = useStore((s) => s.setProjectName)
   const newScene = useStore((s) => s.newScene)
   const saveProject = useStore((s) => s.saveProject)
   const undo = useStore((s) => s.undo)
   const redo = useStore((s) => s.redo)
-  const togglePlaying = useStore((s) => s.togglePlaying)
-  const setTime = useStore((s) => s.setTime)
-  const runSimulation = useStore((s) => s.runSimulation)
-  const setGuideOpen = useStore((s) => s.setGuideOpen)
   const setShortcutsOpen = useStore((s) => s.setShortcutsOpen)
   const toggleLeft = useStore((s) => s.toggleLeft)
   const toggleRight = useStore((s) => s.toggleRight)
   const toggleBottom = useStore((s) => s.toggleBottom)
 
-  const experiment = EXPERIMENTS.find((e) => e.id === experimentId)
-
   const openProject = () => window.dispatchEvent(new CustomEvent('lightsim:open-project'))
-  const screenshot = () => window.dispatchEvent(new CustomEvent('lightsim:screenshot'))
-
-  const resetSimulation = () => {
-    setTime(0)
-    runSimulation()
-    useStore.getState().toast('Simulation state reset', 'info')
-  }
 
   return (
     <header className="topbar">
@@ -70,43 +48,6 @@ export function TopBar() {
           <div className="brand-sub">optical simulation studio</div>
         </div>
       </div>
-
-      <div className="tb-project">
-        <input
-          id="project-name"
-          name="projectName"
-          className="tb-project-name"
-          value={scene.name}
-          onChange={(e) => setProjectName(e.target.value)}
-          aria-label="Project name"
-          spellCheck={false}
-        />
-        <div className="tb-saved" title="The working project is autosaved to this browser">
-          AUTOSAVED
-        </div>
-      </div>
-
-      {experiment ? (
-        <button
-          type="button"
-          className="tb-btn"
-          style={{ maxWidth: 180, overflow: 'hidden' }}
-          onClick={() => setGuideOpen(true)}
-          title="Open the experiment guide"
-        >
-          <span
-            style={{
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              fontSize: 11,
-              color: 'var(--text-3)',
-            }}
-          >
-            {experiment.title}
-          </span>
-        </button>
-      ) : null}
 
       <div className="tb-spacer" />
 
@@ -148,26 +89,6 @@ export function TopBar() {
       <div className="tb-divider" />
 
       <div className="tb-group">
-        <button
-          className={`tb-btn${playing ? ' is-active' : ''}`}
-          type="button"
-          onClick={togglePlaying}
-          title="Play / pause (Space)"
-        >
-          {playing ? <Pause size={12} /> : <Play size={12} />}
-          <span>{playing ? 'PAUSE' : 'PLAY'}</span>
-        </button>
-        <button className="tb-btn icon-only" type="button" onClick={resetSimulation} title="Reset simulation (R)">
-          <RotateCcw size={12} />
-        </button>
-      </div>
-
-      <div className="tb-divider" />
-
-      <div className="tb-group">
-        <button className="tb-btn icon-only" type="button" onClick={screenshot} title="Export screenshot">
-          <Camera size={13} />
-        </button>
         <button
           className={`tb-btn icon-only${leftOpen ? ' is-active' : ''}`}
           type="button"

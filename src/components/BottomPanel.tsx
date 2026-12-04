@@ -3,6 +3,7 @@ import { Activity, ChevronDown, Pause, Play, RotateCcw, Waves } from 'lucide-rea
 import type { ScreenProfile, WavePattern } from '../engine/types'
 import { useStore } from '../store/useStore'
 import { fmt } from '../lib/format'
+import { PanelResizer } from './PanelResizer'
 
 const CYCLE = 20
 
@@ -75,7 +76,6 @@ function LiveMetrics() {
   const scene = useStore((s) => s.scene)
   const summary = useStore((s) => s.summary)
   const trace = useStore((s) => s.trace)
-  const cursor = useStore((s) => s.cursor)
   const selectedType = useStore((s) => s.selectedType)
   const selectedId = useStore((s) => s.selectedId)
   const settings = useStore((s) => s.settings)
@@ -98,14 +98,6 @@ function LiveMetrics() {
         <span>{selectedType ? selectedType : 'scene'}</span>
       </div>
       <div className="metric-grid">
-        <div className="metric">
-          <span className="k">Cursor X</span>
-          <span className="v">{cursor ? cursor.x.toFixed(1) : '—'}</span>
-        </div>
-        <div className="metric">
-          <span className="k">Cursor Y</span>
-          <span className="v">{cursor ? cursor.y.toFixed(1) : '—'}</span>
-        </div>
         <div className="metric">
           <span className="k">Active power</span>
           <span className="v accent">{fmt(summary?.activePower ?? 0, 2)}</span>
@@ -294,7 +286,7 @@ function Analyzer({ view, onView }: { view: 'detector' | 'wave' | 'events'; onVi
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div className="bottom-label" style={{ marginBottom: 5 }}>
-        <span>{view === 'detector' ? 'Irradiance cross-section' : view === 'wave' ? 'Interference pattern' : 'Ray interactions'}</span>
+        <span>{view === 'detector' ? 'Detector profile' : view === 'wave' ? 'Interference' : 'Ray interactions'}</span>
         <span style={{ display: 'flex', gap: 3 }}>
           <button type="button" className={`bottom-tab${view === 'detector' ? ' is-active' : ''}`} onClick={() => onView('detector')} title="Detector profile">
             detector
@@ -356,11 +348,11 @@ function Analyzer({ view, onView }: { view: 'detector' | 'wave' | 'events'; onVi
 }
 
 function Performance() {
+  const scene = useStore((s) => s.scene)
   const summary = useStore((s) => s.summary)
   const trace = useStore((s) => s.trace)
   const fps = useStore((s) => s.fps)
   const settings = useStore((s) => s.settings)
-  const scene = useStore((s) => s.scene)
   const rayPct = Math.min(100, ((trace?.rayCount ?? 0) / 11000) * 100)
   const segPct = Math.min(100, ((trace?.segmentCount ?? 0) / 85000) * 100)
   const fpsPct = Math.min(100, (fps / 60) * 100)
@@ -405,15 +397,17 @@ function Performance() {
 export function BottomPanel() {
   const [view, setView] = useState<'detector' | 'wave' | 'events'>('detector')
   const toggleBottom = useStore((s) => s.toggleBottom)
-  const scene = useStore((s) => s.scene)
+  const bottomHeight = useStore((s) => s.bottomHeight)
+  const setBottomHeight = useStore((s) => s.setBottomHeight)
   const settings = useStore((s) => s.settings)
 
   return (
     <section className="bottom-panel" aria-label="Telemetry">
+      <PanelResizer side="bottom" value={bottomHeight} min={160} max={360} onChange={setBottomHeight} label="Resize measurement panel" />
       <div className="bottom-head">
-        <div className="bottom-tab is-active" style={{ pointerEvents: 'none' }}>Telemetry</div>
-        <span style={{ marginLeft: 8, fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--text-4)' }}>
-          {scene.name} · {settings.quality} · {settings.maxBounces} bounces
+        <span className="bottom-title">Telemetry</span>
+        <span className="bottom-context">
+          {settings.quality} · {settings.maxBounces} bounces
         </span>
         <button
           type="button"

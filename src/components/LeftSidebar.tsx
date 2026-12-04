@@ -1,24 +1,18 @@
 import { useMemo, useState } from 'react'
 import {
-  ChevronRight,
   Eye,
   EyeOff,
-  FlaskConical,
   GripVertical,
-  Layers,
-  Lightbulb,
   Lock,
   Search,
-  Shapes,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react'
 import type { LightKind, ObjectKind } from '../engine/types'
 import { MATERIAL_LIBRARY } from '../engine/geometry'
-import { EXPERIMENTS } from '../engine/experiments'
 import { useStore } from '../store/useStore'
 import { MiniIcon } from './MiniIcon'
+import { PanelResizer } from './PanelResizer'
 
 const LIGHTS: { kind: LightKind; label: string; meta: string; icon: string }[] = [
   { kind: 'point', label: 'Point light', meta: 'inverse-square', icon: 'point' },
@@ -90,13 +84,11 @@ const dragPayload = (payload: unknown) => (e: React.DragEvent) => {
 
 export function LeftSidebar() {
   const scene = useStore((s) => s.scene)
-  const experimentId = useStore((s) => s.experimentId)
   const selectedType = useStore((s) => s.selectedType)
   const selectedId = useStore((s) => s.selectedId)
   const addLight = useStore((s) => s.addLight)
   const addObject = useStore((s) => s.addObject)
   const addProbe = useStore((s) => s.addProbe)
-  const loadExperiment = useStore((s) => s.loadExperiment)
   const select = useStore((s) => s.select)
   const clearSelection = useStore((s) => s.clearSelection)
   const updateObject = useStore((s) => s.updateObject)
@@ -105,6 +97,8 @@ export function LeftSidebar() {
   const toast = useStore((s) => s.toast)
   const toggleLeft = useStore((s) => s.toggleLeft)
   const leftOpen = useStore((s) => s.leftOpen)
+  const leftWidth = useStore((s) => s.leftWidth)
+  const setLeftWidth = useStore((s) => s.setLeftWidth)
 
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<'library' | 'scene'>('library')
@@ -117,10 +111,6 @@ export function LeftSidebar() {
   )
   const materials = useMemo(
     () => MATERIAL_LIBRARY.filter((m) => !q || `${m.name} ${m.subtitle} ${m.cls}`.toLowerCase().includes(q)),
-    [q],
-  )
-  const experiments = useMemo(
-    () => EXPERIMENTS.filter((e) => !q || `${e.title} ${e.category} ${e.subtitle}`.toLowerCase().includes(q)),
     [q],
   )
 
@@ -181,6 +171,7 @@ export function LeftSidebar() {
 
   return (
     <aside className={`left-rail${leftOpen ? ' is-open' : ''}`} aria-label="Library">
+      <PanelResizer side="left" value={leftWidth} min={200} max={380} onChange={setLeftWidth} label="Resize library" />
       <div className="rail-top">
         <div className="rail-title">Workspace</div>
         <button
@@ -202,8 +193,9 @@ export function LeftSidebar() {
             name="librarySearch"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search optics, materials, experiments…"
+            placeholder="Search components and materials…"
             aria-label="Search library"
+            autoComplete="off"
           />
           {query ? (
             <button
@@ -413,59 +405,14 @@ export function LeftSidebar() {
                     </button>
                   ))}
                 </div>
-                <div className="rail-foot" style={{ marginTop: 8 }}>
-                  {selectedType === 'object'
-                    ? 'Click a material to replace the selected object’s optical properties.'
-                    : 'Click a material to add a glass block, or select an object first to apply it.'}
-                </div>
               </>
             ) : null}
 
-            {experiments.length ? (
-              <>
-                <div className="section-head">
-                  <span>Preset experiments</span>
-                  <span className="count">{experiments.length}</span>
-                </div>
-                <div className="exp-list">
-                  {experiments.map((exp, index) => (
-                    <button
-                      key={exp.id}
-                      type="button"
-                      className={`exp-card${experimentId === exp.id ? ' is-active' : ''}`}
-                      onClick={() => loadExperiment(exp.id)}
-                      title={exp.description}
-                    >
-                      <span className="exp-num">{String(EXPERIMENTS.findIndex((e) => e.id === exp.id) + 1 || index + 1).padStart(2, '0')}</span>
-                      <span className="exp-body" style={{ flex: 1 }}>
-                        <div className="exp-name">{exp.title}</div>
-                        <div className="exp-tag">{exp.category}</div>
-                      </span>
-                      <ChevronRight size={11} style={{ color: 'var(--text-4)' }} />
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : null}
-
-            {!lights.length && !objects.length && !materials.length && !experiments.length ? (
-              <div className="rail-foot">No matches for “{query}”. Try “lens”, “mirror”, “flint” or “interference”.</div>
+            {!lights.length && !objects.length && !materials.length ? (
+              <div className="rail-foot">No matches for “{query}”.</div>
             ) : null}
           </>
         )}
-
-        <div className="rail-foot">
-          <strong>Quick start</strong>
-          <br />
-          Drag components onto the optical plane. Select any object to inspect and edit its physical properties.
-          <br />
-          <span style={{ color: 'var(--text-4)' }}>Middle-drag to pan · scroll to zoom · F to fit</span>
-        </div>
-        <div className="rail-foot" style={{ borderColor: 'transparent', paddingLeft: 2, fontStyle: 'normal' }}>
-          <Layers size={10} /> engine v1 · geometric optics
-          <br />
-          <Sparkles size={9} /> <FlaskConical size={9} /> <Lightbulb size={9} /> <Shapes size={9} />
-        </div>
       </div>
     </aside>
   )

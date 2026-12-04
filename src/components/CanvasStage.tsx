@@ -22,7 +22,6 @@ import { getCompiledScene } from '../render2d/hit'
 import { selectionFrame, hitHandle, pickAt, type HandleKind, type SelectionType } from '../render2d/hit'
 import { drawScene, type CanvasOverlay } from '../render2d/draw'
 import { toWorld } from '../render2d/viewport'
-import { getExperiment } from '../engine/experiments'
 import { useStore } from '../store/useStore'
 
 interface CanvasSize {
@@ -119,7 +118,6 @@ export function CanvasStage() {
   const selectedId = useStore((s) => s.selectedId)
   const time = useStore((s) => s.time)
   const tool = useStore((s) => s.tool)
-  const experimentId = useStore((s) => s.experimentId)
   const setViewport = useStore((s) => s.setViewport)
   const setCamera = useStore((s) => s.setCamera)
   const select = useStore((s) => s.select)
@@ -140,9 +138,8 @@ export function CanvasStage() {
   const setSettings = useStore((s) => s.setSettings)
   const toast = useStore((s) => s.toast)
   const setGuideOpen = useStore((s) => s.setGuideOpen)
-  const setRightTab = useStore((s) => s.setRightTab)
+  const setDragging = useStore((s) => s.setDragging)
 
-  const experiment = useMemo(() => (experimentId ? getExperiment(experimentId) : null), [experimentId])
   const dpr = Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1)
 
   /* Resize observer ------------------------------------------------- */
@@ -358,7 +355,11 @@ export function CanvasStage() {
     const wp = worldPoint(sp)
     const state = useStore.getState()
     setContext(null)
-    canvasRef.current?.setPointerCapture(e.pointerId)
+    try {
+      canvasRef.current?.setPointerCapture(e.pointerId)
+    } catch {
+      /* synthetic events and already-released pointers have no active capture */
+    }
 
     if (e.button === 1) {
       dragRef.current = { mode: 'pan', startScreen: sp, camera: { x: state.camera.x, y: state.camera.y } }
@@ -412,6 +413,7 @@ export function CanvasStage() {
               ? state.scene.lights.find((l) => l.id === state.selectedId)
               : undefined
         if (entity && ('locked' in entity ? !entity.locked : true)) {
+          setDragging(true)
           dragRef.current = {
             mode: 'rotate',
             type: state.selectedType,
@@ -425,6 +427,7 @@ export function CanvasStage() {
       } else {
         const obj = state.scene.objects.find((o) => o.id === state.selectedId)
         if (obj && !obj.locked) {
+          setDragging(true)
           dragRef.current = {
             mode: 'resize',
             type: 'object',
@@ -456,6 +459,7 @@ export function CanvasStage() {
         const locked = 'locked' in entity ? entity.locked : false
         const pos = 'position' in entity ? entity.position : { x: 0, y: 0 }
         if (!locked) {
+          setDragging(true)
           dragRef.current = {
             mode: 'move',
             type,
@@ -564,10 +568,8 @@ export function CanvasStage() {
   const finishDrag = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current
     if (drag) {
-      if (drag.mode !== 'pan' && drag.moved) {
-        window.setTimeout(() => useStore.getState().runSimulation(), 0)
-      }
       dragRef.current = null
+      setDragging(false)
       const state = useStore.getState()
       const sp = screenPoint(e)
       const wp = worldPoint(sp)
@@ -703,28 +705,10 @@ export function CanvasStage() {
         onPointerCancel={finishDrag}
         onPointerLeave={onPointerLeave}
         onContextMenu={onContextMenu}
-        onDoubleClick={() => setRightTab('inspect')}
         aria-label="Optical simulation workspace"
       />
 
       <div className="canvas-hud canvas-top-left">
-        {experiment ? (
-          <div className="experiment-banner">
-            <span className="exp-dot" />
-            <span className="name">{experiment.title}</span>
-            {experiment.approximation ? (
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--amber)' }}>APPROX</span>
-            ) : null}
-            <button type="button" onClick={() => setGuideOpen(true)} title="Open the experiment guide">
-              GUIDE
-            </button>
-          </div>
-        ) : (
-          <div className="experiment-banner">
-            <span className="exp-dot" />
-            <span className="name">{scene.name}</span>
-          </div>
-        )}
         <div className="canvas-tools">
           {TOOL_META.map((item) => {
             const Icon = item.icon
@@ -823,7 +807,7 @@ export function CanvasStage() {
         <div className="empty-canvas">
           <div className="empty-canvas-card">
             <h3>Empty optical bench</h3>
-            <p>Drag a light source and a component onto the plane, or load one of the twelve experiments.</p>
+            <p>Drag a light or component from the library, or open the experiment guide for a worked setup.</p>
           </div>
         </div>
       ) : null}

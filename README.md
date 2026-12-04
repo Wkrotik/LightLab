@@ -17,7 +17,8 @@ npm run lint
 - Drag light sources or optics from the left library onto the plane, or click to add at the default position.
 - Select an object and edit geometry, orientation, material, refractive index, Abbe number, reflectivity, roughness, transmission, and absorption in the inspector.
 - Use the measurement tools (`M` distance, `P` irradiance probe, `A` angle) or enable the irradiance heatmap (`H`).
-- Load one of the twelve guided experiments, then open **Guide** for the physics, equations, and approximations.
+- Open the **Experiment guide** in the top-right of the bench to load one of twelve guided scenes and read the physics, equations, and approximations.
+- Drag directly on the bench with **Live trace while dragging** enabled to update the optical result continuously; resize the library, inspector, and measurement panels by their edges.
 - Save/open `.lightsim.json` projects, undo/redo, and export PNG screenshots.
 
 ## Architecture

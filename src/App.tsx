@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { TopBar } from './components/TopBar'
 import { LeftSidebar } from './components/LeftSidebar'
 import { RightSidebar } from './components/RightSidebar'
@@ -12,12 +12,69 @@ function App() {
   const rightOpen = useStore((s) => s.rightOpen)
   const bottomOpen = useStore((s) => s.bottomOpen)
   const scene = useStore((s) => s.scene)
-  const settings = useStore((s) => s.settings)
+  const liveDrag = useStore((s) => s.settings.liveDrag)
+  const quality = useStore((s) => s.settings.quality)
+  const spectralSamples = useStore((s) => s.settings.spectralSamples)
+  const maxBounces = useStore((s) => s.settings.maxBounces)
+  const showHeatmap = useStore((s) => s.settings.showHeatmap)
+  const showWaveOptics = useStore((s) => s.settings.showWaveOptics)
+  const dragging = useStore((s) => s.dragging)
+  const leftWidth = useStore((s) => s.leftWidth)
+  const rightWidth = useStore((s) => s.rightWidth)
+  const bottomHeight = useStore((s) => s.bottomHeight)
+  const timerRef = useRef<number | null>(null)
+  const lastRunRef = useRef(0)
+  const wasDragging = useRef(false)
 
+  /* Only these settings change the optical result. Exposure, grid, labels and
+     other display options must redraw the canvas without retracing. */
+  const traceKey = `${quality}:${spectralSamples}:${maxBounces}:${showHeatmap}:${showWaveOptics}`
+
+  /*
+   * Debounce ordinary edits, but throttle continuous drags. A plain debounce
+   * never fires while the pointer is moving because every update resets it.
+   */
   useEffect(() => {
-    const id = window.setTimeout(() => useStore.getState().runSimulation(), 38)
-    return () => window.clearTimeout(id)
-  }, [scene, settings])
+    const justEnded = wasDragging.current && !dragging
+    wasDragging.current = dragging
+
+    if (!scene.lights.length && !scene.objects.length) {
+      const state = useStore.getState()
+      if (state.trace || state.summary) {
+        useStore.setState({ trace: null, summary: null, lastTraceMs: 0 })
+      }
+      return
+    }
+    if (dragging && !liveDrag) {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+      timerRef.current = null
+      return
+    }
+
+    const run = () => {
+      timerRef.current = null
+      lastRunRef.current = performance.now()
+      useStore.getState().runSimulation()
+    }
+
+    if (dragging) {
+      /* Keep one timer alive rather than restarting it on every pointer move. */
+      if (timerRef.current !== null) return
+      const wait = Math.max(16, 45 - (performance.now() - lastRunRef.current))
+      timerRef.current = window.setTimeout(run, wait)
+      return
+    }
+
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(run, justEnded ? 0 : 38)
+  }, [scene, traceKey, dragging, liveDrag])
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    },
+    [],
+  )
 
   useEffect(() => {
     const compactLeft = window.matchMedia('(max-width: 1120px)')
@@ -158,10 +215,16 @@ function App() {
     .filter(Boolean)
     .join(' ')
 
+  const gridStyle = {
+    '--left-w': `${leftWidth}px`,
+    '--right-w': `${rightWidth}px`,
+    '--bottom-h': `${bottomHeight}px`,
+  } as CSSProperties
+
   return (
     <div className="app-shell">
       <TopBar />
-      <main className={gridClass}>
+      <main className={gridClass} style={gridStyle}>
         {leftOpen ? <LeftSidebar /> : null}
         <div className="studio-center">
           <CanvasStage />
