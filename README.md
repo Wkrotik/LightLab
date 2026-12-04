@@ -2,12 +2,12 @@
 
 **A browser-based 2D optical bench for exploring how light actually behaves.**
 
-[![MIT License](https://img.shields.io/github/license/Wkrotik/lightlab?color=d3a054)](LICENSE)
-[![Deploy](https://img.shields.io/github/actions/workflow/status/Wkrotik/lightlab/deploy.yml?branch=main&label=build)](https://github.com/Wkrotik/lightlab/actions/workflows/deploy.yml)
+[![MIT License](https://img.shields.io/github/license/Wkrotik/LightLab?color=d3a054)](LICENSE)
+[![Deploy](https://img.shields.io/github/actions/workflow/status/Wkrotik/LightLab/deploy.yml?branch=main&label=build)](https://github.com/Wkrotik/LightLab/actions/workflows/deploy.yml)
 [![React](https://img.shields.io/badge/React-19-20232a?logo=react&logoColor=61dafb)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
-[**Open the live bench**](https://wkrotik.github.io/lightlab/) · [Report an issue](https://github.com/Wkrotik/lightlab/issues)
+[**Open the live bench**](https://wkrotik.github.io/LightLab/) · [Report an issue](https://github.com/Wkrotik/LightLab/issues)
 
 ![LightLab optical bench](docs/lightlab.jpeg)
 
@@ -25,7 +25,7 @@ LightLab is a compact optical laboratory that runs entirely in the browser. Plac
 ## Quick start
 
 ```bash
-git clone https://github.com/Wkrotik/lightlab.git
+git clone https://github.com/Wkrotik/LightLab.git
 cd lightlab
 npm install
 npm run dev
