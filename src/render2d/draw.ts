@@ -1260,9 +1260,21 @@ const drawAngles = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
   }
   if (!candidates.length) return
 
+  /* Keep the overlay readable: one representative ray for the whole scene,
+     or up to three well-spaced rays on the selected surface. */
+  const spaced: typeof candidates = []
+  const limit = selected ? 3 : 1
+  for (const candidate of candidates) {
+    const p = toScreen(candidate.event.point, rc.view)
+    if (spaced.every((chosen) => Math.hypot(toScreen(chosen.event.point, rc.view).x - p.x, toScreen(chosen.event.point, rc.view).y - p.y) >= 54)) {
+      spaced.push(candidate)
+    }
+    if (spaced.length >= limit) break
+  }
+
   ctx.save()
   ctx.lineCap = 'round'
-  for (const { event } of candidates) {
+  for (const { event } of spaced) {
     const p = toScreen(event.point, rc.view)
     if (p.x < -20 || p.x > rc.width + 20 || p.y < -20 || p.y > rc.height + 20) continue
     const n = { x: event.normal.x, y: -event.normal.y }
@@ -1513,20 +1525,6 @@ const drawCursor = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
   ctx.moveTo(p.x, p.y + 2)
   ctx.lineTo(p.x, p.y + 6)
   ctx.stroke()
-  if (rc.settings.showGrid) {
-    const label = `${cursor.x.toFixed(1)}, ${cursor.y.toFixed(1)}`
-    const px = Math.min(rc.width - 110, p.x + 12)
-    const py = Math.min(rc.height - 24, Math.max(18, p.y + 18))
-    ctx.font = font(10.5)
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'middle'
-    const tw = ctx.measureText(label).width
-    ctx.fillStyle = 'rgba(4, 8, 14, 0.7)'
-    roundedPath(ctx, px - 4, py - 8, tw + 8, 16, 3)
-    ctx.fill()
-    ctx.fillStyle = 'rgba(137, 170, 203, 0.72)'
-    ctx.fillText(label, px, py)
-  }
   ctx.restore()
 }
 

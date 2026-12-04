@@ -5518,3 +5518,21 @@ body.panel-resizing-y * {
     max-height: calc(100% - 54px);
   }
 }
+
+/* The inspector ends above the measurement panel; its border must not
+   continue down through the telemetry cells. */
+.studio-grid > .right-rail {
+  grid-row: 1;
+}
+
+.perf-bars.perf-plain .perf-row {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.perf-bars.perf-plain .perf-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}

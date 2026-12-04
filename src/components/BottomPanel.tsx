@@ -353,36 +353,17 @@ function Performance() {
   const trace = useStore((s) => s.trace)
   const fps = useStore((s) => s.fps)
   const settings = useStore((s) => s.settings)
-  const rayPct = Math.min(100, ((trace?.rayCount ?? 0) / 11000) * 100)
-  const segPct = Math.min(100, ((trace?.segmentCount ?? 0) / 85000) * 100)
-  const fpsPct = Math.min(100, (fps / 60) * 100)
   return (
     <>
       <div className="bottom-label">
         <span>Performance</span>
         <span>{settings.quality}</span>
       </div>
-      <div className="perf-bars">
-        <div className="perf-row">
-          <span>FPS</span>
-          <span className="perf-track"><span className="perf-fill" style={{ width: `${fpsPct}%`, background: 'linear-gradient(90deg,#8a939c,#d3a054)' }} /></span>
-          <span className="perf-val">{fps}</span>
-        </div>
-        <div className="perf-row">
-          <span>trace</span>
-          <span className="perf-track"><span className="perf-fill" style={{ width: `${Math.min(100, ((trace?.durationMs ?? 0) / 16) * 100)}%`, background: 'linear-gradient(90deg,#ffd166,#ff8d6b)' }} /></span>
-          <span className="perf-val">{fmt(trace?.durationMs ?? 0, 1)}ms</span>
-        </div>
-        <div className="perf-row">
-          <span>rays</span>
-          <span className="perf-track"><span className="perf-fill" style={{ width: `${rayPct}%` }} /></span>
-          <span className="perf-val">{trace?.rayCount ?? 0}</span>
-        </div>
-        <div className="perf-row">
-          <span>segs</span>
-          <span className="perf-track"><span className="perf-fill" style={{ width: `${segPct}%`, background: 'linear-gradient(90deg,#6e767e,#9aa3ac)' }} /></span>
-          <span className="perf-val">{((trace?.segmentCount ?? 0) / 1000).toFixed(1)}k</span>
-        </div>
+      <div className="perf-bars perf-plain">
+        <div className="perf-row"><span>FPS</span><span className="perf-val">{fps}</span></div>
+        <div className="perf-row"><span>Trace</span><span className="perf-val">{fmt(trace?.durationMs ?? 0, 1)} ms</span></div>
+        <div className="perf-row"><span>Rays</span><span className="perf-val">{trace?.rayCount ?? 0}</span></div>
+        <div className="perf-row"><span>Segments</span><span className="perf-val">{((trace?.segmentCount ?? 0) / 1000).toFixed(1)}k</span></div>
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--text-4)' }}>
         <span>{scene.objects.length} obj</span>
