@@ -231,7 +231,7 @@ function ProfileChart({ profile }: { profile: ScreenProfile }) {
         </svg>
         <span className="profile-note">cross-section · relative E</span>
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)', fontSize: 6.5, color: 'var(--text-4)', marginTop: 3 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--text-4)', marginTop: 3 }}>
         <span>−½ aperture</span>
         <span>peak {profile.peak.toFixed(3)}</span>
         <span>+½ aperture</span>
@@ -265,7 +265,7 @@ function WaveChart({ wave }: { wave: WavePattern }) {
         </svg>
         <span className="profile-note">far-field · scalar approximation</span>
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)', fontSize: 6.5, color: 'var(--text-4)', marginTop: 3 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--text-4)', marginTop: 3 }}>
         <span>λ {wave.wavelength.toFixed(0)} nm</span>
         <span>fringe {(wave.fringeSpacing * 1000).toFixed(2)} µm</span>
         <span>{wave.slitCount} slits</span>
@@ -392,7 +392,7 @@ function Performance() {
           <span className="perf-val">{((trace?.segmentCount ?? 0) / 1000).toFixed(1)}k</span>
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 6.8, color: 'var(--text-4)' }}>
+      <div style={{ display: 'flex', gap: 8, marginTop: 6, fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--text-4)' }}>
         <span>{scene.objects.length} obj</span>
         <span>{scene.lights.filter((l) => l.enabled).length} src</span>
         <span>{summary?.totalPaths ?? 0} paths</span>
@@ -412,7 +412,7 @@ export function BottomPanel() {
     <section className="bottom-panel" aria-label="Telemetry">
       <div className="bottom-head">
         <div className="bottom-tab is-active" style={{ pointerEvents: 'none' }}>Telemetry</div>
-        <span style={{ marginLeft: 8, fontFamily: 'var(--font-mono)', fontSize: 7, color: 'var(--text-4)' }}>
+        <span style={{ marginLeft: 8, fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--text-4)' }}>
           {scene.name} · {settings.quality} · {settings.maxBounces} bounces
         </span>
         <button
@@ -436,7 +436,7 @@ export function BottomPanel() {
         <div className="bottom-cell">
           <Analyzer view={view} onView={setView} />
         </div>
-        <div className="bottom-cell">
+        <div className="bottom-cell bottom-performance">
           <Performance />
         </div>
       </div>

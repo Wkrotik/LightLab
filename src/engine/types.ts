@@ -30,12 +30,8 @@ export interface Light {
   kind: LightKind
   name: string
   position: Vec2
-  /** Depth offset used by the 3D studio. */
-  z: number
-  /** Yaw / in-plane aim in degrees. 0 points along +X. */
+  /** In-plane aim in degrees. 0 points along +X. */
   rotation: number
-  /** Out-of-plane tilt in degrees (3D studio). */
-  pitch: number
   color: string
   colorMode: ColorMode
   /** Nanometres, used when colorMode is 'mono'. */
@@ -113,9 +109,7 @@ export interface SceneObject {
   kind: ObjectKind
   name: string
   position: Vec2
-  z: number
   rotation: number
-  pitch: number
   /** Primary extent, scene units. For lenses this is the clear aperture. */
   width: number
   /** Secondary extent (height / arc span / prism height). */
@@ -131,8 +125,6 @@ export interface SceneObject {
   slitCount: number
   slitSpacing: number
   slitWidth: number
-  /** Extrusion depth used by the 3D studio. */
-  depth: number
   material: Material
   locked: boolean
   visible: boolean
@@ -184,8 +176,6 @@ export interface Camera2D {
 }
 
 export type ToolMode = 'select' | 'distance' | 'probe' | 'angle'
-
-export type AppMode = '2d' | '3d'
 
 /* ------------------------------------------------------------------ */
 /* Measurements / tracing                                              */

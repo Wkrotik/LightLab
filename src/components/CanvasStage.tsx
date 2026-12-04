@@ -713,7 +713,7 @@ export function CanvasStage() {
             <span className="exp-dot" />
             <span className="name">{experiment.title}</span>
             {experiment.approximation ? (
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 7, color: 'var(--amber)' }}>APPROX</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--amber)' }}>APPROX</span>
             ) : null}
             <button type="button" onClick={() => setGuideOpen(true)} title="Open the experiment guide">
               GUIDE

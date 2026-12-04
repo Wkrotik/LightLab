@@ -20,7 +20,6 @@ const SHORTCUTS: Array<[string, string]> = [
   ['⌘ / Ctrl + O', 'Open project'],
   ['⌘ / Ctrl + 0', 'Fit view'],
   ['← ↑ → ↓', 'Nudge selection'],
-  ['1 / 2', '2D / 3D view'],
   ['?', 'This shortcut sheet'],
   ['Esc', 'Close / deselect'],
 ]

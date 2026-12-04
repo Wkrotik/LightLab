@@ -259,7 +259,7 @@ export function LeftSidebar() {
                     >
                       <span style={{ width: 20, display: 'grid', placeItems: 'center', color: active ? 'var(--cyan)' : 'var(--text-3)' }}>
                         {row.type === 'probe' ? (
-                          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 8 }}>⊕</span>
+                          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5 }}>⊕</span>
                         ) : (
                           <MiniIcon kind={row.icon} size={16} color={active ? '#d3a054' : '#89939d'} />
                         )}
@@ -402,7 +402,7 @@ export function LeftSidebar() {
                       <span
                         style={{
                           fontFamily: 'var(--font-mono)',
-                          fontSize: 7,
+                          fontSize: 10,
                           color: 'var(--text-4)',
                           textTransform: 'uppercase',
                           letterSpacing: '0.06em',

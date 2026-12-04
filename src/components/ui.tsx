@@ -186,7 +186,7 @@ export function TextField({
         name={label}
         className="num no-unit"
         aria-label={label}
-        style={{ fontFamily: 'var(--font-sans)', fontSize: 10.5 }}
+        style={{ fontFamily: 'var(--font-sans)', fontSize: 11 }}
         value={value}
         maxLength={maxLength}
         placeholder={placeholder}

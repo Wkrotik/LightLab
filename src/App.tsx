@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { useEffect } from 'react'
 import { TopBar } from './components/TopBar'
 import { LeftSidebar } from './components/LeftSidebar'
 import { RightSidebar } from './components/RightSidebar'
@@ -7,12 +7,7 @@ import { CanvasStage } from './components/CanvasStage'
 import { GuideModal, ShortcutsModal, Toasts } from './components/Modals'
 import { useStore } from './store/useStore'
 
-const ThreeStudio = lazy(() =>
-  import('./components/ThreeStudio').then((module) => ({ default: module.ThreeStudio })),
-)
-
 function App() {
-  const mode = useStore((s) => s.mode)
   const leftOpen = useStore((s) => s.leftOpen)
   const rightOpen = useStore((s) => s.rightOpen)
   const bottomOpen = useStore((s) => s.bottomOpen)
@@ -131,12 +126,6 @@ function App() {
           event.preventDefault()
           state.removeSelected()
           break
-        case '1':
-          state.setMode('2d')
-          break
-        case '2':
-          state.setMode('3d')
-          break
         case '?':
           state.setShortcutsOpen(true)
           break
@@ -175,21 +164,7 @@ function App() {
       <main className={gridClass}>
         {leftOpen ? <LeftSidebar /> : null}
         <div className="studio-center">
-          {mode === '2d' ? (
-            <CanvasStage />
-          ) : (
-            <Suspense
-              fallback={
-                <div className="three-wrap three-loading">
-                  <div className="three-badge">
-                    <span className="three-dot" /> INITIALISING 3D STUDIO
-                  </div>
-                </div>
-              }
-            >
-              <ThreeStudio />
-            </Suspense>
-          )}
+          <CanvasStage />
         </div>
         {rightOpen ? <RightSidebar /> : null}
         {bottomOpen ? <BottomPanel /> : null}

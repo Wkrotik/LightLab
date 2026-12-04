@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import type {
-  AppMode,
   Camera2D,
   Light,
   LightKind,
@@ -17,7 +16,7 @@ import type {
   Vec2,
 } from '../engine/types'
 import { compileScene, createLight, createObject, createScene, uid } from '../engine/geometry'
-import { buildExperiment, EXPERIMENTS, getExperiment } from '../engine/experiments'
+import { buildExperiment, EXPERIMENTS } from '../engine/experiments'
 import { traceScene } from '../engine/raytracer'
 import { buildSummary } from '../engine/illumination'
 
@@ -40,7 +39,7 @@ export const DEFAULT_SETTINGS: RenderSettings = {
   gridStep: 20,
 }
 
-const STORAGE_KEY = 'lightsim.project.v1'
+const STORAGE_KEY = 'lightsim.project.v2'
 const HISTORY_LIMIT = 80
 
 type SelectionType = 'light' | 'object' | 'probe'
@@ -87,23 +86,17 @@ const record = (state: StoreState, key: string): HistoryState => {
   }
 }
 
-const getDefaultScene = (): Scene => {
-  const scene = createScene('Untitled laboratory')
-  scene.lights.push(createLight('point', { x: -230, y: 90 }))
-  const screen = createObject('screen', { x: 240, y: 0 })
-  screen.width = 280
-  screen.rotation = 90
-  scene.objects.push(screen)
-  return scene
-}
-
-const defaultExperiment = (): { scene: Scene; settings: RenderSettings; experimentId: string | null } => {
-  const definition = getExperiment('dispersion')
-  const scene = buildExperiment('dispersion') ?? getDefaultScene()
-  return {
-    scene,
-    settings: { ...DEFAULT_SETTINGS, ...(definition?.settings ?? {}) },
-    experimentId: definition?.id ?? null,
+/* The first build opened with a demo experiment. Upgrade once to a blank
+   bench; after that, the user's own autosaved session is restored normally. */
+const STARTUP_BLANK_KEY = 'lightsim.startup.blank.v1'
+if (typeof localStorage !== 'undefined') {
+  try {
+    if (!localStorage.getItem(STARTUP_BLANK_KEY)) {
+      localStorage.removeItem(STORAGE_KEY)
+      localStorage.setItem(STARTUP_BLANK_KEY, '1')
+    }
+  } catch {
+    /* storage can be unavailable in private mode */
   }
 }
 
@@ -132,12 +125,43 @@ const initialProject = (() => {
       camera: saved.camera ?? { x: 0, y: 0, zoom: 1 },
     }
   }
-  const base = defaultExperiment()
-  const experiment = EXPERIMENTS.find((e) => e.id === base.experimentId)
-  return { ...base, camera: experiment?.camera ?? { x: 0, y: 0, zoom: 1 } }
+  return {
+    scene: createScene('Untitled laboratory'),
+    settings: { ...DEFAULT_SETTINGS },
+    experimentId: null,
+    camera: { x: 0, y: 0, zoom: 1 },
+  }
 })()
 
 const initialWidth = typeof window === 'undefined' ? 1440 : window.innerWidth
+
+type SavedView = {
+  leftOpen: boolean
+  rightOpen: boolean
+  bottomOpen: boolean
+  rightTab: 'inspect' | 'physics'
+}
+
+const VIEW_STORAGE_KEY = 'lightsim.view.v1'
+
+const readSavedView = (): SavedView | null => {
+  if (typeof localStorage === 'undefined') return null
+  try {
+    const raw = localStorage.getItem(VIEW_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<SavedView>
+    return {
+      leftOpen: typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : initialWidth > 1120,
+      rightOpen: typeof parsed.rightOpen === 'boolean' ? parsed.rightOpen : initialWidth > 860,
+      bottomOpen: typeof parsed.bottomOpen === 'boolean' ? parsed.bottomOpen : true,
+      rightTab: parsed.rightTab === 'physics' ? 'physics' : 'inspect',
+    }
+  } catch {
+    return null
+  }
+}
+
+const savedView = readSavedView()
 
 const findSelectionStillValid = (scene: Scene, type: SelectionType | null, id: string | null): boolean => {
   if (!type || !id) return false
@@ -151,7 +175,6 @@ export interface StoreState {
   settings: RenderSettings
   camera: Camera2D
   viewport: { width: number; height: number }
-  mode: AppMode
   tool: ToolMode
   selectedType: SelectionType | null
   selectedId: string | null
@@ -195,7 +218,6 @@ export interface StoreState {
   zoomAt: (factor: number, screenAnchor?: Vec2) => void
   fitView: () => void
   setViewport: (width: number, height: number) => void
-  setMode: (mode: AppMode) => void
   setTool: (tool: ToolMode) => void
   setSettings: (patch: Partial<RenderSettings>) => void
   resetSettings: () => void
@@ -228,7 +250,6 @@ export const useStore = create<StoreState>((set, get) => ({
   settings: initialProject.settings,
   camera: initialProject.camera,
   viewport: { width: 1200, height: 760 },
-  mode: '2d',
   tool: 'select',
   selectedType: null,
   selectedId: null,
@@ -246,10 +267,10 @@ export const useStore = create<StoreState>((set, get) => ({
   toasts: [],
   guideOpen: false,
   shortcutsOpen: false,
-  rightTab: 'inspect',
-  leftOpen: initialWidth > 1120,
-  rightOpen: initialWidth > 860,
-  bottomOpen: true,
+  rightTab: savedView?.rightTab ?? 'inspect',
+  leftOpen: savedView?.leftOpen ?? initialWidth > 1120,
+  rightOpen: savedView?.rightOpen ?? initialWidth > 860,
+  bottomOpen: savedView?.bottomOpen ?? true,
 
   select: (type, id) => set({ selectedType: type, selectedId: id, rightTab: 'inspect' }),
   clearSelection: () => set({ selectedType: null, selectedId: null }),
@@ -479,6 +500,10 @@ export const useStore = create<StoreState>((set, get) => ({
 
   fitView: () => {
     const state = get()
+    if (!state.scene.lights.length && !state.scene.objects.length && !state.scene.probes.length) {
+      set({ camera: { x: 0, y: 0, zoom: 1 } })
+      return
+    }
     const compiled = compileScene(state.scene)
     const b = compiled.bounds
     const spanX = Math.max(160, b.maxX - b.minX)
@@ -495,7 +520,6 @@ export const useStore = create<StoreState>((set, get) => ({
 
   setViewport: (width, height) => set({ viewport: { width, height } }),
 
-  setMode: (mode) => set({ mode }),
   setTool: (tool) => set({ tool }),
 
   setSettings: (patch) => {
@@ -539,7 +563,6 @@ export const useStore = create<StoreState>((set, get) => ({
       experimentId: id,
       selectedType: null,
       selectedId: null,
-      mode: '2d',
       time: 0,
       playing: true,
       rightTab: 'inspect',
@@ -553,13 +576,12 @@ export const useStore = create<StoreState>((set, get) => ({
     const history = record(state, 'scene:new')
     set({
       ...history,
-      scene: getDefaultScene(),
+      scene: createScene('Untitled laboratory'),
       settings: { ...DEFAULT_SETTINGS },
       camera: { x: 0, y: 0, zoom: 1 },
       experimentId: null,
       selectedType: null,
       selectedId: null,
-      mode: '2d',
       time: 0,
       playing: true,
     })
@@ -667,7 +689,6 @@ export const useStore = create<StoreState>((set, get) => ({
         future: [],
         selectedType: null,
         selectedId: null,
-        mode: '2d',
         time: 0,
         playing: true,
       })
@@ -716,5 +737,30 @@ if (typeof window !== 'undefined') {
         /* storage can be unavailable in private mode */
       }
     }, 500)
+  })
+}
+
+/* Keep the workspace arrangement across reloads/restarts. */
+if (typeof window !== 'undefined') {
+  useStore.subscribe((state, previous) => {
+    if (
+      state.leftOpen === previous.leftOpen &&
+      state.rightOpen === previous.rightOpen &&
+      state.bottomOpen === previous.bottomOpen &&
+      state.rightTab === previous.rightTab
+    ) {
+      return
+    }
+    const view: SavedView = {
+      leftOpen: state.leftOpen,
+      rightOpen: state.rightOpen,
+      bottomOpen: state.bottomOpen,
+      rightTab: state.rightTab,
+    }
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, JSON.stringify(view))
+    } catch {
+      /* storage can be unavailable in private mode */
+    }
   })
 }

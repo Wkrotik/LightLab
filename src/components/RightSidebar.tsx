@@ -97,7 +97,7 @@ function MaterialPreset({ id }: { id: string }) {
         <div className="exp-name">{preset.name}</div>
         <div className="exp-tag">{preset.subtitle}</div>
       </span>
-      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 7.5, color: 'var(--text-4)' }}>
+      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-4)' }}>
         n {preset.ior.toFixed(2)}
       </span>
     </button>
@@ -148,11 +148,7 @@ function LightInspector({ light }: { light: Light }) {
           <Param label="X" value={light.position.x} min={-4000} max={4000} unit="mm" onChange={(x) => updateLight(light.id, { position: { ...light.position, x } })} />
           <Param label="Y" value={light.position.y} min={-4000} max={4000} unit="mm" onChange={(y) => updateLight(light.id, { position: { ...light.position, y } })} />
         </div>
-        <div className="field-grid">
-          <Param label="Rotation" value={light.rotation} min={-360} max={360} unit="°" onChange={(rotation) => updateLight(light.id, { rotation })} hint="In-plane aim; 0° points along +X" />
-          <Param label="Depth Z" value={light.z} min={-600} max={600} unit="mm" onChange={(z) => updateLight(light.id, { z })} hint="Used by the 3D studio" />
-        </div>
-        <Param label="Pitch" value={light.pitch} min={-90} max={90} unit="°" onChange={(pitch) => updateLight(light.id, { pitch })} hint="Out-of-plane tilt used by the 3D studio" />
+        <Param label="Rotation" value={light.rotation} min={-360} max={360} unit="°" onChange={(rotation) => updateLight(light.id, { rotation })} hint="In-plane aim; 0° points along +X" />
       </Section>
 
       <Section title="Spectrum & power">
@@ -314,11 +310,7 @@ function ObjectInspector({ object }: { object: SceneObject }) {
           <Param label="X" value={object.position.x} min={-4000} max={4000} unit="mm" onChange={(x) => updateObject(object.id, { position: { ...object.position, x } })} />
           <Param label="Y" value={object.position.y} min={-4000} max={4000} unit="mm" onChange={(y) => updateObject(object.id, { position: { ...object.position, y } })} />
         </div>
-        <div className="field-grid">
-          <Param label="Rotation" value={object.rotation} min={-360} max={360} unit="°" onChange={(rotation) => updateObject(object.id, { rotation })} />
-          <Param label="Depth Z" value={object.z} min={-600} max={600} unit="mm" onChange={(z) => updateObject(object.id, { z })} hint="Used by the 3D studio" />
-        </div>
-        <Param label="Pitch" value={object.pitch} min={-90} max={90} unit="°" onChange={(pitch) => updateObject(object.id, { pitch })} hint="Out-of-plane tilt used by the 3D studio" />
+        <Param label="Rotation" value={object.rotation} min={-360} max={360} unit="°" onChange={(rotation) => updateObject(object.id, { rotation })} />
       </Section>
 
       <Section title="Geometry">
@@ -453,7 +445,7 @@ function ProbeInspector({ id }: { id: string }) {
         {reading ? (
           <div className="material-readout">
             <span>Sampled spectrum</span>
-            <span style={{ color: `rgb(${Math.round(reading.color.r * 255)}, ${Math.round(reading.color.g * 255)}, ${Math.round(reading.color.b * 255)})`, fontFamily: 'var(--font-mono)', fontSize: 8 }}>
+            <span style={{ color: `rgb(${Math.round(reading.color.r * 255)}, ${Math.round(reading.color.g * 255)}, ${Math.round(reading.color.b * 255)})`, fontFamily: 'var(--font-mono)', fontSize: 10.5 }}>
               {reading.color.r.toFixed(2)} {reading.color.g.toFixed(2)} {reading.color.b.toFixed(2)}
             </span>
           </div>
@@ -665,7 +657,7 @@ function AnalysisPanel() {
             <div key={p.id} className="material-readout">
               <span>{p.id}</span>
               <strong style={{ color: 'var(--mint)' }}>E {p.intensity.toFixed(3)}</strong>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 7.5, color: 'var(--text-4)' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-4)' }}>
                 {p.point.x.toFixed(0)},{p.point.y.toFixed(0)}
               </span>
             </div>
@@ -739,7 +731,7 @@ function AnalysisPanel() {
                     {` · n₁ ${event.n1.toFixed(3)} → n₂ ${event.n2.toFixed(3)}`}
                   </div>
                 </div>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 7.5, color: 'var(--text-4)' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-4)' }}>
                   {event.wavelength.toFixed(0)}
                 </span>
               </div>

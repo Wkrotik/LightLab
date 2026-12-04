@@ -251,8 +251,8 @@ const drawGrid = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
   // Ruler labels.
   const majorPx = major * zoom
   if (majorPx >= 38) {
-    ctx.font = font(7.5)
-    ctx.fillStyle = 'rgba(155, 163, 172, 0.44)'
+    ctx.font = font(11)
+    ctx.fillStyle = 'rgba(168, 175, 183, 0.66)'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
     for (let x = majorStartX; x <= right; x += major) {
@@ -311,8 +311,8 @@ const drawBench = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
     ctx.lineTo(x, y + dy * arm)
     ctx.stroke()
   }
-  ctx.font = font(7, 500)
-  ctx.fillStyle = 'rgba(155, 163, 172, 0.42)'
+  ctx.font = font(10.5, 500)
+  ctx.fillStyle = 'rgba(168, 175, 183, 0.6)'
   ctx.textAlign = 'left'
   ctx.textBaseline = 'bottom'
   ctx.fillText('OPTICAL PLANE  /  SCENE UNITS MM', b.x + 3, b.y - 5)
@@ -797,7 +797,7 @@ const drawObjectDetails = (ctx: CanvasRenderingContext2D, rc: RenderContext, co:
       ctx.moveTo(p.x + 3, p.y - 3)
       ctx.lineTo(p.x - 3, p.y + 3)
       ctx.stroke()
-      ctx.font = font(7, 500)
+      ctx.font = font(10.5, 500)
       ctx.fillStyle = 'rgba(169, 157, 255, 0.8)'
       ctx.fillText(obj.kind === 'lens-concave' ? 'F′' : 'F', p.x + 5, p.y - 5)
     }
@@ -824,9 +824,9 @@ const drawObjectDetails = (ctx: CanvasRenderingContext2D, rc: RenderContext, co:
                 : mat.cls
     const text = selected ? `${label}  ·  ${detail}` : label
     drawPill(ctx, text, b.x, b.y - 10, {
-      color: selected ? '#efdcc0' : 'rgba(154, 177, 204, 0.8)',
+      color: selected ? '#efdcc0' : 'rgba(176, 182, 189, 0.9)',
       border: selected ? 'rgba(211, 160, 84, 0.26)' : undefined,
-      size: selected ? 8.2 : 7.6,
+      size: selected ? 11.5 : 11,
       maxWidth: 225,
     })
   }
@@ -1326,14 +1326,14 @@ const drawAngles = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
     drawPill(ctx, label, p.x + 27, p.y - 19, {
       color: event.tir ? '#ffd27a' : '#e8d4b6',
       border: 'rgba(211, 160, 84, 0.16)',
-      size: 7.5,
+      size: 10,
       maxWidth: 190,
     })
     if (event.tir) {
       drawPill(ctx, 'TOTAL INTERNAL REFLECTION', p.x + 27, p.y - 3, {
         color: '#ffce6a',
         border: 'rgba(255, 200, 87, 0.22)',
-        size: 6.7,
+        size: 9.5,
         maxWidth: 200,
       })
     }
@@ -1387,7 +1387,7 @@ const drawProbes = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
     drawPill(ctx, `${probe.label}  E ${formatValue(reading.intensity, 2)}`, p.x + 14, p.y - 13, {
       color: selected ? '#f0e1ca' : 'rgba(157, 180, 207, 0.82)',
       border: selected ? 'rgba(211, 160, 84, 0.2)' : undefined,
-      size: 7.4,
+      size: 10,
       maxWidth: 170,
     })
     ctx.restore()
@@ -1421,7 +1421,7 @@ const drawWaveInset = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
   ctx.lineWidth = 1
   ctx.stroke()
 
-  ctx.font = font(7, 500)
+  ctx.font = font(10.5, 500)
   ctx.fillStyle = 'rgba(123, 154, 189, 0.8)'
   ctx.textAlign = 'left'
   ctx.textBaseline = 'top'
@@ -1479,7 +1479,7 @@ const drawWaveInset = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
   ctx.lineWidth = 1.2
   ctx.stroke()
 
-  ctx.font = font(7)
+  ctx.font = font(10.5)
   ctx.fillStyle = 'rgba(156, 184, 214, 0.82)'
   ctx.textAlign = 'left'
   ctx.textBaseline = 'bottom'
@@ -1491,7 +1491,7 @@ const drawWaveInset = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
   ctx.fillText(`Δy ${(pattern.fringeSpacing * 1000).toFixed(2)} µm`, px + pw, y + h - 9)
   ctx.fillStyle = 'rgba(95, 113, 140, 0.7)'
   ctx.textAlign = 'left'
-  ctx.font = font(6.4)
+  ctx.font = font(10.5)
   ctx.fillText('scalar far-field approximation  ·  display scale exaggerated', x + 10, y + h - 21)
   ctx.restore()
 }
@@ -1522,7 +1522,7 @@ const drawCursor = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
     const label = `${cursor.x.toFixed(1)}, ${cursor.y.toFixed(1)}`
     const px = Math.min(rc.width - 110, p.x + 12)
     const py = Math.min(rc.height - 24, Math.max(18, p.y + 18))
-    ctx.font = font(7)
+    ctx.font = font(10.5)
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
     const tw = ctx.measureText(label).width
@@ -1565,7 +1565,7 @@ const drawMeasurementOverlay = (ctx: CanvasRenderingContext2D, rc: RenderContext
       drawPill(ctx, label, (a.x + b.x) / 2, (a.y + b.y) / 2 - 13, {
         color: '#ead6b8',
         border: 'rgba(211, 160, 84, 0.24)',
-        size: 8,
+        size: 10.5,
         align: 'center',
       })
       ctx.restore()
@@ -1614,7 +1614,7 @@ const drawMeasurementOverlay = (ctx: CanvasRenderingContext2D, rc: RenderContext
         drawPill(ctx, `${deg.toFixed(1)}°`, v.x, v.y - 28, {
           color: '#f0e1ca',
           border: 'rgba(166, 174, 182, 0.28)',
-          size: 8.5,
+          size: 11,
           align: 'center',
         })
       }
@@ -1688,8 +1688,8 @@ export const drawScene = (input: SceneRenderInput): void => {
   // Status readout stays in canvas so screenshots include the physical state.
   if (rc.trace) {
     ctx.save()
-    ctx.font = font(7.2)
-    ctx.fillStyle = 'rgba(108, 137, 170, 0.5)'
+    ctx.font = font(11)
+    ctx.fillStyle = 'rgba(150, 159, 168, 0.84)'
     ctx.textAlign = 'left'
     ctx.textBaseline = 'bottom'
     ctx.fillText(

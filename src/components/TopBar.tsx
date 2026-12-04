@@ -1,5 +1,4 @@
 import {
-  Box,
   Camera,
   CircleHelp,
   FilePlus2,
@@ -9,7 +8,6 @@ import {
   Redo2,
   RotateCcw,
   Save,
-  Square,
   Undo2,
   PanelBottom,
   PanelLeft,
@@ -20,7 +18,6 @@ import { EXPERIMENTS } from '../engine/experiments'
 
 export function TopBar() {
   const scene = useStore((s) => s.scene)
-  const mode = useStore((s) => s.mode)
   const playing = useStore((s) => s.playing)
   const experimentId = useStore((s) => s.experimentId)
   const past = useStore((s) => s.past.length)
@@ -33,7 +30,6 @@ export function TopBar() {
   const saveProject = useStore((s) => s.saveProject)
   const undo = useStore((s) => s.undo)
   const redo = useStore((s) => s.redo)
-  const setMode = useStore((s) => s.setMode)
   const togglePlaying = useStore((s) => s.togglePlaying)
   const setTime = useStore((s) => s.setTime)
   const runSimulation = useStore((s) => s.runSimulation)
@@ -103,7 +99,7 @@ export function TopBar() {
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
-              fontSize: 9.5,
+              fontSize: 11,
               color: 'var(--text-3)',
             }}
           >
@@ -150,25 +146,6 @@ export function TopBar() {
       </div>
 
       <div className="tb-divider" />
-
-      <div className="tb-mode" role="group" aria-label="Simulation mode">
-        <button
-          type="button"
-          className={mode === '2d' ? 'is-active' : ''}
-          onClick={() => setMode('2d')}
-          title="2D optical plane"
-        >
-          <Square size={10} /> 2D
-        </button>
-        <button
-          type="button"
-          className={mode === '3d' ? 'is-active' : ''}
-          onClick={() => setMode('3d')}
-          title="3D studio view"
-        >
-          <Box size={11} /> 3D
-        </button>
-      </div>
 
       <div className="tb-group">
         <button
