@@ -17,8 +17,7 @@ import type {
 } from '../engine/types'
 import { compileScene, createLight, createObject, createScene, uid } from '../engine/geometry'
 import { buildExperiment, EXPERIMENTS } from '../engine/experiments'
-import { traceScene } from '../engine/raytracer'
-import { buildSummary } from '../engine/illumination'
+import { requestSimulation } from '../engine/simulationClient'
 
 export const DEFAULT_SETTINGS: RenderSettings = {
   quality: 'balanced',
@@ -40,6 +39,7 @@ export const DEFAULT_SETTINGS: RenderSettings = {
 }
 
 const STORAGE_KEY = 'lightsim.project.v2'
+let simulationRequest = 0
 const HISTORY_LIMIT = 80
 
 type SelectionType = 'light' | 'object' | 'probe'
@@ -192,7 +192,6 @@ export interface StoreState {
   lastTraceMs: number
   traceRevision: number
   fps: number
-  cursor: Vec2 | null
   past: Snapshot[]
   future: Snapshot[]
   toasts: ToastMessage[]
@@ -234,7 +233,6 @@ export interface StoreState {
   togglePlaying: () => void
   setTime: (time: number) => void
   setFps: (fps: number) => void
-  setCursor: (cursor: Vec2 | null) => void
   setProjectName: (name: string) => void
   loadExperiment: (id: string) => void
   newScene: () => void
@@ -273,7 +271,6 @@ export const useStore = create<StoreState>((set, get) => ({
   lastTraceMs: 0,
   traceRevision: 0,
   fps: 0,
-  cursor: null,
   past: [],
   future: [],
   toasts: [],
@@ -553,7 +550,6 @@ export const useStore = create<StoreState>((set, get) => ({
   togglePlaying: () => set({ playing: !get().playing }),
   setTime: (time) => set({ time }),
   setFps: (fps) => set({ fps }),
-  setCursor: (cursor) => set({ cursor }),
 
   setProjectName: (name) => {
     const state = get()
@@ -602,18 +598,27 @@ export const useStore = create<StoreState>((set, get) => ({
 
   runSimulation: () => {
     const { scene, settings } = get()
-    const trace = traceScene(scene, {
-      quality: settings.quality,
-      spectralSamples: settings.spectralSamples,
-      maxBounces: settings.maxBounces,
+    const request = ++simulationRequest
+
+    if (!scene.lights.length && !scene.objects.length) {
+      set((state) =>
+        state.trace || state.summary
+          ? { trace: null, summary: null, lastTraceMs: 0, traceRevision: state.traceRevision + 1 }
+          : {},
+      )
+      return
+    }
+
+    requestSimulation(scene, settings, (result) => {
+      const current = get()
+      if (request !== simulationRequest || current.scene !== scene) return
+      set((state) => ({
+        trace: result.trace,
+        summary: result.summary,
+        lastTraceMs: result.summary.traceMs,
+        traceRevision: state.traceRevision + 1,
+      }))
     })
-    const summary = buildSummary(scene, trace, settings)
-    set((state) => ({
-      trace,
-      summary,
-      lastTraceMs: summary.traceMs,
-      traceRevision: state.traceRevision + 1,
-    }))
   },
 
   undo: () => {

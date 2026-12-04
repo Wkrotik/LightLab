@@ -626,6 +626,7 @@ export interface CompiledObject {
 
 export interface CompiledScene {
   objects: CompiledObject[]
+  objectById: Map<string, SceneObject>
   segments: SurfaceSegment[]
   bounds: Bounds
   maxDistance: number
@@ -954,8 +955,12 @@ export const compileObject = (obj: SceneObject): CompiledObject => {
 
 export const compileScene = (scene: Scene): CompiledScene => {
   const objects = scene.objects.filter((o) => o.visible).map(compileObject)
+  const objectById = new Map<string, SceneObject>()
   const segments: SurfaceSegment[] = []
-  for (const obj of objects) segments.push(...obj.segments)
+  for (const obj of objects) {
+    objectById.set(obj.object.id, obj.object)
+    segments.push(...obj.segments)
+  }
   const bounds = emptyBounds()
   for (const obj of objects) {
     growBounds(bounds, V(obj.bounds.minX, obj.bounds.minY))
@@ -978,7 +983,7 @@ export const compileScene = (scene: Scene): CompiledScene => {
   const spanX = Math.max(600, bounds.maxX - bounds.minX)
   const spanY = Math.max(500, bounds.maxY - bounds.minY)
   const maxDistance = Math.max(2600, Math.hypot(spanX, spanY) * 2.2)
-  return { objects, segments, bounds, maxDistance }
+  return { objects, objectById, segments, bounds, maxDistance }
 }
 
 export const getObjectBounds = (obj: SceneObject): Bounds => compileObject(obj).bounds

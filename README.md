@@ -1,57 +1,81 @@
-# LightLab — Optical Simulation Studio
+# LightLab
 
-An interactive 2D optical laboratory built with React, TypeScript, Canvas 2D, and Zustand. Light sources are traced through mirrors, dielectrics, lenses, prisms, filters, diffusers, slits, and detectors with wavelength-dependent refraction, Fresnel splitting, total internal reflection, absorption, scattering, and inverse-square falloff.
+**A browser-based 2D optical bench for exploring how light actually behaves.**
 
-## Run
+[![MIT License](https://img.shields.io/github/license/Wkrotik/lightlab?color=d3a054)](LICENSE)
+[![Deploy](https://img.shields.io/github/actions/workflow/status/Wkrotik/lightlab/deploy.yml?branch=main&label=build)](https://github.com/Wkrotik/lightlab/actions/workflows/deploy.yml)
+[![React](https://img.shields.io/badge/React-19-20232a?logo=react&logoColor=61dafb)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+
+[**Open the live bench**](https://wkrotik.github.io/lightlab/) · [Report an issue](https://github.com/Wkrotik/lightlab/issues)
+
+![LightLab optical bench](docs/lightlab.jpeg)
+
+LightLab is a compact optical laboratory that runs entirely in the browser. Place emitters and optics on a millimetre-scale bench, then inspect the traced rays, detector profiles, wave patterns, and interaction events as you change the setup.
+
+## What it does
+
+- **Build on a bench.** Point, spot, area, laser, collimated, directional, solar, and RGB sources; mirrors, lenses, prisms, glass, filters, diffusers, slits, blockers, and detector screens.
+- **Trace real paths.** Snell refraction, Fresnel reflection/transmission, total internal reflection, Abbe dispersion, Beer-Lambert absorption, polarisation, roughness, and inverse-square falloff.
+- **See the result while you drag.** Live tracing runs in a Web Worker, so the interface stays responsive. Turn it off in the simulation settings if you prefer trace-on-drop.
+- **Measure.** Irradiance probes, distance and angle tools, detector cross-sections, far-field interference patterns, heatmaps, and an interaction log.
+- **Learn by doing.** Twelve worked scenes come with equations, assumptions, and a short explanation of the physics.
+- **Keep a workspace.** Resizable panels, undo/redo, autosave, project save/open, and full-resolution PNG export.
+
+## Quick start
 
 ```bash
+git clone https://github.com/Wkrotik/lightlab.git
+cd lightlab
 npm install
-npm run dev        # http://localhost:5173
-npm test           # 26 physics/engine tests
-npm run build      # production bundle
-npm run lint
+npm run dev
 ```
 
-## Workflow
+Open `http://localhost:5173`.
 
-- Drag light sources or optics from the left library onto the plane, or click to add at the default position.
-- Select an object and edit geometry, orientation, material, refractive index, Abbe number, reflectivity, roughness, transmission, and absorption in the inspector.
-- Use the measurement tools (`M` distance, `P` irradiance probe, `A` angle) or enable the irradiance heatmap (`H`).
-- Open the **Experiment guide** in the top-right of the bench to load one of twelve guided scenes and read the physics, equations, and approximations.
-- Drag directly on the bench with **Live trace while dragging** enabled to update the optical result continuously; resize the library, inspector, and measurement panels by their edges.
-- Save/open `.lightsim.json` projects, undo/redo, and export PNG screenshots.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm test` | Run the physics and engine test suite |
+| `npm run build` | Type-check and build for production |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run oxlint |
 
-## Architecture
+## Using the bench
+
+- Drag a source or component from the library, or click it to place it at the centre of the view.
+- Select anything on the bench to edit its geometry, spectrum, material, and orientation in the inspector.
+- Toggle **Simulation & rendering settings** from the sliders button at the top-right of the canvas. This is where quality, spectral samples, bounces, live tracing, exposure, and overlays live.
+- Open the experiment guide from the book button, or press `?` for the full shortcut list.
+- Pan with the middle mouse button or by dragging empty canvas. Zoom with the wheel; press `F` to fit the bench.
+
+## How it works
 
 ```
 src/
-  engine/          physics and scene model, independent of React
-    optics.ts      Snell, Fresnel, TIR, Abbe dispersion, lenses, diffraction
-    raytracer.ts   light emitters, ray propagation, dielectric splitting
-    illumination.ts irradiance, detector profiles, wave patterns, heatmaps
-    geometry.ts    materials, object factories, 2D surface compilation
-    experiments.ts twelve preconfigured scenes and explanations
-  render2d/        Canvas 2D renderer, viewport, hit testing
-  components/      application shell, library, inspector, telemetry
-  store/           Zustand state, undo/redo, autosave, project I/O
+  engine/           physics, scene model, experiment presets
+    optics.ts       Snell, Fresnel, TIR, Abbe dispersion, lens and slit equations
+    raytracer.ts    emitters, ray propagation, dielectric splitting
+    illumination.ts detector profiles, irradiance, wave patterns, heatmaps
+    geometry.ts     materials, object factories, 2D surface compilation
+    simulate.ts     compile once, trace, summarize
+    simulation.worker.ts
+  render2d/         Canvas 2D renderer, viewport, hit testing
+  components/       application shell, library, inspector, settings, telemetry
+  store/            Zustand state, history, autosave, project I/O
 ```
 
-The simulation engine does not import React or the renderer. `traceScene()` returns renderer-agnostic paths, interaction events, detector hits, and metrics; `buildSummary()` derives measurements. The 2D renderer draws the trace and the measurement overlays.
+The engine has no React or renderer dependency. The worker compiles the scene once and passes the shared compiled representation to both the ray tracer and the summary builder. The UI only draws the returned paths and measurements, which keeps the main thread free during live edits.
 
-## Physics notes
+## Model limits
 
-Accurate within the stated model:
+This is an exploratory bench, not a lens-design package. It uses exact geometric optics for the core paths and deliberately finite models elsewhere:
 
-- Law of reflection and Snell refraction with wavelength-dependent Cauchy/Abbe indices.
-- Total internal reflection and Fresnel reflectance/transmittance (unpolarised or linear polarisation).
-- Beer–Lambert absorption, inverse-square point-light falloff, lensmaker focal lengths.
-- Fraunhofer single-/double-slit far-field intensity and fringe spacing.
+- Rough surfaces, diffusers, and area emitters are sampled.
+- Wave optics is a far-field overlay; the slit geometry is drawn at laboratory scale while the pattern is displayed at micrometre scale.
+- Thin-film and polarisation behaviour uses simplified 2D models.
+- Detector profiles integrate a finite spectral sample count; raise **Spectral samples** for smoother dispersion.
 
-Deliberate approximations, surfaced in the interface:
+## License
 
-- Rough surfaces, diffusers, and area lights use sampled stochastic ray directions and finite emitter samples.
-- Wave optics (interference/diffraction) is computed as a far-field overlay separate from geometric rays; slits are drawn at laboratory scale while the pattern is displayed in micrometre-scale far-field coordinates.
-- Coloured filters use spectral transmittance inferred from their tint. Polarisation uses the Malus approximation in 2D.
-- Shadows are analytic occlusion wedges for readability.
-
-The detector screen integrates a finite number of spectral samples; increase **Spectral samples** for smoother dispersion.
+MIT © 2026 Wkrotik. See [LICENSE](LICENSE).

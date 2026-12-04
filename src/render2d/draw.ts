@@ -311,11 +311,6 @@ const drawBench = (ctx: CanvasRenderingContext2D, rc: RenderContext) => {
     ctx.lineTo(x, y + dy * arm)
     ctx.stroke()
   }
-  ctx.font = font(10.5, 500)
-  ctx.fillStyle = 'rgba(168, 175, 183, 0.6)'
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'bottom'
-  ctx.fillText('OPTICAL PLANE  /  SCENE UNITS MM', b.x + 3, b.y - 5)
   ctx.restore()
 }
 
@@ -1684,21 +1679,6 @@ export const drawScene = (input: SceneRenderInput): void => {
   drawWaveInset(ctx, rc)
   drawMeasurementOverlay(ctx, rc)
   drawCursor(ctx, rc)
-
-  // Status readout stays in canvas so screenshots include the physical state.
-  if (rc.trace) {
-    ctx.save()
-    ctx.font = font(11)
-    ctx.fillStyle = 'rgba(150, 159, 168, 0.84)'
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'bottom'
-    ctx.fillText(
-      `${rc.trace.rayCount.toLocaleString()} rays  ·  ${rc.trace.paths.length.toLocaleString()} paths  ·  ${rc.trace.durationMs.toFixed(1)} ms${rc.trace.truncated ? '  ·  budget limited' : ''}`,
-      14,
-      height - 14,
-    )
-    ctx.restore()
-  }
 }
 
 export const drawMiniIcon = (

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Activity, ChevronDown, Pause, Play, RotateCcw, Waves } from 'lucide-react'
+import { Activity, Pause, Play, RotateCcw, Waves } from 'lucide-react'
 import type { ScreenProfile, WavePattern } from '../engine/types'
 import { useStore } from '../store/useStore'
 import { fmt } from '../lib/format'
@@ -396,30 +396,12 @@ function Performance() {
 
 export function BottomPanel() {
   const [view, setView] = useState<'detector' | 'wave' | 'events'>('detector')
-  const toggleBottom = useStore((s) => s.toggleBottom)
   const bottomHeight = useStore((s) => s.bottomHeight)
   const setBottomHeight = useStore((s) => s.setBottomHeight)
-  const settings = useStore((s) => s.settings)
 
   return (
-    <section className="bottom-panel" aria-label="Telemetry">
+    <section className="bottom-panel" aria-label="Measurements">
       <PanelResizer side="bottom" value={bottomHeight} min={160} max={360} onChange={setBottomHeight} label="Resize measurement panel" />
-      <div className="bottom-head">
-        <span className="bottom-title">Telemetry</span>
-        <span className="bottom-context">
-          {settings.quality} · {settings.maxBounces} bounces
-        </span>
-        <button
-          type="button"
-          className="rail-close"
-          style={{ marginLeft: 'auto' }}
-          onClick={toggleBottom}
-          title="Collapse telemetry panel"
-          aria-label="Collapse telemetry panel"
-        >
-          <ChevronDown size={13} />
-        </button>
-      </div>
       <div className="bottom-grid">
         <div className="bottom-cell">
           <Timeline />

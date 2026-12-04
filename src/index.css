@@ -5344,3 +5344,167 @@ body.panel-resizing-y * {
     position: absolute;
   }
 }
+
+/* ---------------------------------------------------------------- */
+/* Settings popover, HUD cleanup, screenshot confirmation            */
+/* ---------------------------------------------------------------- */
+
+.canvas-hud .hud-btn.is-active {
+  color: var(--cyan-soft);
+  border-color: #5a4a33;
+  background: rgba(211, 160, 84, 0.12);
+}
+
+.hud-chip-button {
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+
+.hud-chip-button:hover {
+  border-color: #4a535d;
+  background: #20252a;
+  color: var(--text);
+}
+
+.settings-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  pointer-events: none;
+}
+
+.settings-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: rgba(5, 7, 9, 0.18);
+}
+
+.settings-popover {
+  position: absolute;
+  z-index: 1;
+  top: 44px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  width: min(356px, calc(100% - 24px));
+  max-height: calc(100% - 58px);
+  border: 1px solid #3a424a;
+  border-radius: 3px;
+  background: #14171a;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.46);
+  outline: none;
+  pointer-events: auto;
+}
+
+.settings-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 12px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--text-3);
+}
+
+.settings-heading svg {
+  margin-top: 1px;
+  color: var(--cyan);
+}
+
+.settings-heading .eyebrow {
+  margin-bottom: 2px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+
+.settings-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.settings-head .modal-close {
+  margin-left: auto;
+}
+
+.settings-body {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.settings-body .panel-block {
+  margin: 0;
+  border-color: var(--line);
+  border-radius: 2px;
+  background: #171b1f;
+}
+
+.settings-body .section-head {
+  padding: 7px 9px;
+}
+
+.settings-body .section-body {
+  padding: 8px 9px 10px;
+}
+
+.modal-confirm {
+  width: min(430px, 100%);
+}
+
+.modal-confirm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.confirm-file {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: #0f1214;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.btn-primary {
+  color: #f0c987;
+  border-color: #5a4a33;
+  background: rgba(211, 160, 84, 0.12);
+}
+
+.btn-primary:hover {
+  color: #ffd99e;
+  border-color: #77603e;
+  background: rgba(211, 160, 84, 0.18);
+}
+
+/* The panel header was removed; measurements now use the full height. */
+.bottom-panel > .bottom-grid {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 860px) {
+  .settings-popover {
+    right: 8px;
+    width: min(356px, calc(100% - 16px));
+    max-height: calc(100% - 54px);
+  }
+}

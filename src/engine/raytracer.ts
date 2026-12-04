@@ -139,7 +139,19 @@ const filterTransmittance = (material: Material, wavelength: number): number => 
   return material.transmission * (0.025 + 0.975 * pass)
 }
 
-const assignSpectra = (count: number, samples: SpectralSample[]): number[] => {
+const shuffleSpectra = (order: number[], seed: number): number[] => {
+  const rng = mulberry32(seed)
+  const shuffled = order.slice()
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    const swap = shuffled[i]
+    shuffled[i] = shuffled[j]
+    shuffled[j] = swap
+  }
+  return shuffled
+}
+
+const assignSpectra = (count: number, samples: SpectralSample[], scatter = false, seed = 0): number[] => {
   if (samples.length <= 1 || count <= 0) return new Array(Math.max(0, count)).fill(0)
   const total = samples.reduce((s, x) => s + x.weight, 0)
   if (total <= 0) return new Array(count).fill(0)
@@ -172,7 +184,7 @@ const assignSpectra = (count: number, samples: SpectralSample[]): number[] => {
       }
     }
   }
-  return order
+  return scatter ? shuffleSpectra(order, seed) : order
 }
 
 const intersectSegment = (
@@ -305,14 +317,14 @@ const emitFromLight = (
     })
   }
 
-  const assign = (count: number) => assignSpectra(count, samples)
+  const assign = (count: number, scatter = false) => assignSpectra(count, samples, scatter, seed ^ 0x9e3779b9)
   const baseDir = fromAngle(light.rotation)
 
   switch (light.kind) {
     case 'point':
     case 'rgb': {
       const count = Math.min(1400, Math.max(24, profile.pointRays))
-      const order = assign(count)
+      const order = assign(count, true)
       const visual = clamp(180 / count, 0.5, 2.4)
       for (let i = 0; i < count; i++) {
         const angle = (i / count) * 360 + (light.kind === 'rgb' ? 0.7 : 0)
@@ -408,9 +420,13 @@ const emitFromLight = (
   return rays
 }
 
-export function traceScene(scene: Scene, opts: TraceOptions): TraceResult {
+export function traceScene(
+  scene: Scene,
+  opts: TraceOptions,
+  precompiled?: CompiledScene,
+): TraceResult {
   const started = performance.now()
-  const compiled = compileScene(scene)
+  const compiled = precompiled ?? compileScene(scene)
   const profile = QUALITY[opts.quality] ?? QUALITY.balanced
   const paths: RayPath[] = []
   const events: HitEvent[] = []
@@ -477,7 +493,7 @@ export function traceScene(scene: Scene, opts: TraceOptions): TraceResult {
 
       const seg = hit.seg
       const role = seg.role
-      const obj = compiled.objects.find((o) => o.object.id === seg.objectId)?.object
+      const obj = compiled.objectById.get(seg.objectId)
 
       // Outward normal is defined for closed polygons. For open two-sided
       // surfaces the sign is immaterial to reflection.

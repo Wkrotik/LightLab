@@ -13,6 +13,7 @@ import {
   MousePointer2,
   Ruler,
   ScanLine,
+  SlidersHorizontal,
   Trash2,
   Triangle,
   Unlock,
@@ -23,6 +24,7 @@ import { selectionFrame, hitHandle, pickAt, type HandleKind, type SelectionType 
 import { drawScene, type CanvasOverlay } from '../render2d/draw'
 import { toWorld } from '../render2d/viewport'
 import { useStore } from '../store/useStore'
+import { SettingsPanel } from './SettingsPanel'
 
 interface CanvasSize {
   width: number
@@ -107,6 +109,8 @@ export function CanvasStage() {
   })
   const [context, setContext] = useState<ContextState | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [screenshotConfirm, setScreenshotConfirm] = useState(false)
   const fitted = useRef(false)
 
   const scene = useStore((s) => s.scene)
@@ -122,7 +126,6 @@ export function CanvasStage() {
   const setCamera = useStore((s) => s.setCamera)
   const select = useStore((s) => s.select)
   const clearSelection = useStore((s) => s.clearSelection)
-  const setCursor = useStore((s) => s.setCursor)
   const setTool = useStore((s) => s.setTool)
   const updateLight = useStore((s) => s.updateLight)
   const updateObject = useStore((s) => s.updateObject)
@@ -135,7 +138,6 @@ export function CanvasStage() {
   const toggleSelectedLock = useStore((s) => s.toggleSelectedLock)
   const toggleSelectedVisible = useStore((s) => s.toggleSelectedVisible)
   const fitView = useStore((s) => s.fitView)
-  const setSettings = useStore((s) => s.setSettings)
   const toast = useStore((s) => s.toast)
   const setGuideOpen = useStore((s) => s.setGuideOpen)
   const setDragging = useStore((s) => s.setDragging)
@@ -261,35 +263,44 @@ export function CanvasStage() {
     return () => canvas.removeEventListener('wheel', onWheel)
   }, [])
 
-  /* Screenshot + open project event bridge -------------------------- */
+  /* Open-project bridge --------------------------------------------- */
   useEffect(() => {
-    const onScreenshot = () => {
-      const canvas = canvasRef.current
-      if (!canvas) return
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          useStore.getState().toast('Screenshot could not be encoded', 'warn')
-          return
-        }
-        const state = useStore.getState()
-        const safe = state.scene.name.replace(/[^a-z0-9-_]+/gi, '-').replace(/^-|-$/g, '') || 'scene'
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = `${safe}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`
-        link.click()
-        URL.revokeObjectURL(url)
-        state.toast('Screenshot exported at full canvas resolution', 'success')
-      }, 'image/png')
-    }
     const onOpen = () => fileRef.current?.click()
-    window.addEventListener('lightsim:screenshot', onScreenshot)
     window.addEventListener('lightsim:open-project', onOpen)
-    return () => {
-      window.removeEventListener('lightsim:screenshot', onScreenshot)
-      window.removeEventListener('lightsim:open-project', onOpen)
-    }
+    return () => window.removeEventListener('lightsim:open-project', onOpen)
   }, [])
+
+  useEffect(() => {
+    if (!screenshotConfirm) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        setScreenshotConfirm(false)
+      }
+    }
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => document.removeEventListener('keydown', onKeyDown, true)
+  }, [screenshotConfirm])
+
+  const exportScreenshot = () => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        useStore.getState().toast('Screenshot could not be encoded', 'warn')
+        return
+      }
+      const state = useStore.getState()
+      const safe = state.scene.name.replace(/[^a-z0-9-_]+/gi, '-').replace(/^-|-$/g, '') || 'scene'
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${safe}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`
+      link.click()
+      URL.revokeObjectURL(url)
+      state.toast('Screenshot exported at full canvas resolution', 'success')
+    }, 'image/png')
+  }
 
   /* Close context menu ---------------------------------------------- */
   useEffect(() => {
@@ -482,7 +493,6 @@ export function CanvasStage() {
     const sp = screenPoint(e)
     const wp = worldPoint(sp)
     const state = useStore.getState()
-    setCursor(wp)
     const drag = dragRef.current
 
     if (!drag) {
@@ -556,7 +566,7 @@ export function CanvasStage() {
 
     if (drag.mode === 'rotate') {
       const now = Math.atan2(sp.y - drag.center.y, sp.x - drag.center.x)
-      let rotation = drag.originRotation + ((now - drag.startAngle) * 180) / Math.PI
+      let rotation = drag.originRotation - ((now - drag.startAngle) * 180) / Math.PI
       if (e.shiftKey) rotation = Math.round(rotation / 15) * 15
       rotation = ((rotation % 360) + 360) % 360
       drag.moved = true
@@ -586,7 +596,6 @@ export function CanvasStage() {
   const onPointerLeave = () => {
     if (dragRef.current) return
     setOverlay((prev) => ({ ...prev, cursor: null, hover: null }))
-    setCursor(null)
   }
 
   const onContextMenu = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -682,7 +691,6 @@ export function CanvasStage() {
   const selectedMenuObject =
     context?.type === 'object' && context.id ? scene.objects.find((o) => o.id === context.id) : null
   const zoomPct = Math.round(camera.zoom * 100)
-  const activeLightCount = scene.lights.filter((l) => l.enabled).length
 
   return (
     <div
@@ -729,29 +737,29 @@ export function CanvasStage() {
       </div>
 
       <div className="canvas-hud canvas-top-right">
-        <div className="hud-chip" title="Active light sources">
-          <ScanLine size={11} />
-          <strong>{activeLightCount}</strong>
-          <span style={{ color: 'var(--text-4)' }}>src</span>
-        </div>
-        <div className="hud-chip" title="Simulation quality">
-          <span className="accent">{settings.quality}</span>
-        </div>
         <button
           type="button"
-          className="hud-btn"
+          className={`hud-btn${settingsOpen ? ' is-active' : ''}`}
+          title="Simulation & rendering settings"
+          aria-label="Simulation & rendering settings"
+          aria-expanded={settingsOpen}
+          onClick={() => setSettingsOpen((open) => !open)}
+        >
+          <SlidersHorizontal size={12} />
+        </button>
+        <button
+          type="button"
+          className={`hud-btn${settings.showHeatmap ? ' is-active' : ''}`}
           title="Toggle irradiance heatmap (H)"
-          onClick={() => setSettings({ showHeatmap: !settings.showHeatmap })}
-          style={settings.showHeatmap ? { color: 'var(--cyan)', borderColor: 'rgba(76,216,244,.3)' } : undefined}
+          onClick={() => useStore.getState().setSettings({ showHeatmap: !settings.showHeatmap })}
         >
           <Flame size={12} />
         </button>
         <button
           type="button"
-          className="hud-btn"
+          className={`hud-btn${settings.showRays ? ' is-active' : ''}`}
           title="Toggle all light rays"
-          onClick={() => setSettings({ showRays: !settings.showRays })}
-          style={settings.showRays ? { color: 'var(--cyan)', borderColor: 'rgba(76,216,244,.3)' } : undefined}
+          onClick={() => useStore.getState().setSettings({ showRays: !settings.showRays })}
         >
           <Eye size={12} />
         </button>
@@ -768,16 +776,17 @@ export function CanvasStage() {
           <strong>{overlay.cursor ? overlay.cursor.y.toFixed(1) : '—'}</strong>
           <span style={{ color: 'var(--text-4)' }}>mm</span>
         </div>
-        <div className="hud-chip legend" style={{ padding: '0 7px', height: 25 }}>
-          <span className="ray" />
-          <span style={{ color: 'var(--text-4)' }}>spectrum</span>
-        </div>
       </div>
 
       <div className="canvas-hud canvas-bottom-right">
-        <span className="hud-chip zoom-value" title="Grid step">
+        <button
+          type="button"
+          className="hud-chip hud-chip-button"
+          title="Grid spacing — open settings"
+          onClick={() => setSettingsOpen(true)}
+        >
           {settings.gridStep} mm
-        </span>
+        </button>
         <button type="button" className="hud-btn" title="Fit scene to view (F)" onClick={fitView}>
           <Maximize2 size={12} />
         </button>
@@ -785,23 +794,51 @@ export function CanvasStage() {
           type="button"
           className="hud-btn"
           title="Export PNG screenshot"
-          onClick={() => window.dispatchEvent(new CustomEvent('lightsim:screenshot'))}
+          onClick={() => setScreenshotConfirm(true)}
         >
           <Camera size={12} />
         </button>
         <span className="zoom-value">{zoomPct}%</span>
       </div>
 
-      <div className="canvas-status" title="Rendering statistics">
-        <span className="status-dot" />
-        <span>{trace?.truncated ? 'path budget reached' : 'real-time trace'}</span>
-        <span style={{ color: 'var(--text-4)' }}>·</span>
-        <span>{trace?.rayCount ?? 0} rays</span>
-        <span style={{ color: 'var(--text-4)' }}>·</span>
-        <span>{(trace?.segmentCount ?? 0).toLocaleString()} segs</span>
-        <span style={{ color: 'var(--text-4)' }}>·</span>
-        <span>{(summary?.objectLighting ? Object.keys(summary.objectLighting).length : 0)} lit surfaces</span>
-      </div>
+      <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      {screenshotConfirm ? (
+        <div className="modal-backdrop" onClick={() => setScreenshotConfirm(false)}>
+          <div className="modal modal-confirm" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <div className="eyebrow">Canvas export</div>
+                <h2>Export screenshot?</h2>
+                <p>The current optical bench will be saved as a PNG at full canvas resolution.</p>
+              </div>
+              <button type="button" className="modal-close" onClick={() => setScreenshotConfirm(false)} aria-label="Cancel export">
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+            <div className="modal-body modal-confirm-body">
+              <div className="confirm-file">
+                {(scene.name.replace(/[^a-z0-9-_]+/gi, '-').replace(/^-|-$/g, '') || 'scene')}.png
+              </div>
+              <div className="btn-row">
+                <button type="button" className="btn" onClick={() => setScreenshotConfirm(false)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setScreenshotConfirm(false)
+                    exportScreenshot()
+                  }}
+                >
+                  <Camera size={12} /> Export PNG
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {!scene.lights.length && !scene.objects.length ? (
         <div className="empty-canvas">

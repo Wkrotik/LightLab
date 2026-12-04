@@ -90,8 +90,6 @@ const rayBlockedFraction = (
   if (total < 1e-3) return 1
   const dir = { x: delta.x / total, y: delta.y / total }
   let transmission = 1
-  const byId = new Map<string, SceneObject>()
-  for (const o of compiled.objects) byId.set(o.object.id, o.object)
   for (const s of compiled.segments) {
     if (excludeId && s.objectId === excludeId) continue
     const sx = s.b.x - s.a.x
@@ -104,8 +102,6 @@ const rayBlockedFraction = (
     if (t <= 1e-5 || t >= 1 - 1e-5) continue
     const u = (ox * dir.y - oy * dir.x) / denom
     if (u < -1e-6 || u > 1 + 1e-6) continue
-    const obj = byId.get(s.objectId)
-    if (!obj) continue
     const role = s.role
     if (role === 'opaque' || role === 'mirror' || role === 'screen') return 0
     if (role === 'dielectric') transmission *= 0.84
@@ -289,8 +285,6 @@ export const computeScreenProfiles = (
   trace: TraceResult,
 ): Record<string, ScreenProfile> => {
   const result: Record<string, ScreenProfile> = {}
-  const lightKind = new Map<string, Light['kind']>()
-  for (const l of scene.lights) lightKind.set(l.id, l.kind)
   const screens = scene.objects.filter((o) => o.kind === 'screen' && o.visible)
   for (const screen of screens) {
     const count = 180
@@ -318,8 +312,6 @@ export const computeScreenProfiles = (
     // same axis. A small Gaussian kernel models the finite ray density.
     for (const hit of trace.screenHits) {
       if (hit.screenId !== screen.id) continue
-      const kind = lightKind.get(scene.lights.find((l) => l.id === scene.lights.find((x) => x.id === l.id)?.id)?.id ?? '')
-      void kind
       const hitT = clamp(
         dot(sub(hit.point, screenPointAt(screen, 0)), sub(screenPointAt(screen, 1), screenPointAt(screen, 0))) /
           Math.max(1e-6, screen.width * screen.width),
@@ -587,8 +579,9 @@ export function buildSummary(
   scene: Scene,
   trace: TraceResult,
   settings?: RenderSettings,
+  precompiled?: CompiledScene,
 ): SimulationSummary {
-  const compiled = compileScene(scene)
+  const compiled = precompiled ?? compileScene(scene)
   const screenProfiles = computeScreenProfiles(scene, compiled, trace)
   const objectLighting = computeObjectLighting(scene, compiled)
   const eventsByObject: Record<string, HitEvent[]> = {}
